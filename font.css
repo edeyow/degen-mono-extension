@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Degen Mono Everywhere — Core Stylesheet
+   Zero DOM text mutation · PUA-safe unicode-range · 4 CPAL Palettes + Auto
+   ========================================================================== */
+
+@font-face {
+  font-family: "Degen Mono";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/DegenMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* Leave Private Use Area (U+E000-F8FF) and Emoji blocks untouched so icon fonts stay intact */
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
+}
+
+/* CPAL Palette definitions matching degen-mono/build.py (base-palette 0..3) */
+@font-palette-values --degen-dark {
+  font-family: "Degen Mono";
+  base-palette: 0;
+}
+
+@font-palette-values --degen-light {
+  font-family: "Degen Mono";
+  base-palette: 1;
+}
+
+@font-palette-values --degen-bloomberg {
+  font-family: "Degen Mono";
+  base-palette: 2;
+}
+
+@font-palette-values --degen-solana {
+  font-family: "Degen Mono";
+  base-palette: 3;
+}
+
+/* --------------------------------------------------------------------------
+   Palette Selection (driven by html[data-degen-palette] + auto theme)
+   -------------------------------------------------------------------------- */
+html:not([data-degen-off]) {
+  --degen-fp: --degen-dark;
+  font-palette: --degen-dark !important;
+}
+
+@media (prefers-color-scheme: light) {
+  html:not([data-degen-off]):not([data-degen-palette]),
+  html:not([data-degen-off])[data-degen-palette="auto"]:not([data-degen-auto-theme="dark"]) {
+    --degen-fp: --degen-light;
+    font-palette: --degen-light !important;
+  }
+}
+
+html:not([data-degen-off])[data-degen-palette="auto"][data-degen-auto-theme="light"] {
+  --degen-fp: --degen-light;
+  font-palette: --degen-light !important;
+}
+
+html:not([data-degen-off])[data-degen-palette="auto"][data-degen-auto-theme="dark"] {
+  --degen-fp: --degen-dark;
+  font-palette: --degen-dark !important;
+}
+
+html:not([data-degen-off])[data-degen-palette="dark"] {
+  --degen-fp: --degen-dark;
+  font-palette: --degen-dark !important;
+}
+
+html:not([data-degen-off])[data-degen-palette="light"] {
+  --degen-fp: --degen-light;
+  font-palette: --degen-light !important;
+}
+
+html:not([data-degen-off])[data-degen-palette="bloomberg"] {
+  --degen-fp: --degen-bloomberg;
+  font-palette: --degen-bloomberg !important;
+}
+
+html:not([data-degen-off])[data-degen-palette="solana"] {
+  --degen-fp: --degen-solana;
+  font-palette: --degen-solana !important;
+}
+
+/* --------------------------------------------------------------------------
+   Scope 1: Whole Page (default / data-degen-scope="all")
+   High specificity (:not(#_):not(#_):not(#_)) while protecting icon fonts,
+   SVG graphics, math blocks, and elements flagged by markIcons().
+   -------------------------------------------------------------------------- */
+html:not([data-degen-off]):not([data-degen-scope="code"]),
+html:not([data-degen-off]):not([data-degen-scope="code"])
+  :not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-light):not(.fa-thin):not(.fa-duotone):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon):not(.katex):not(.katex *):not(.MathJax):not(.MathJax *) {
+  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-palette: var(--degen-fp, --degen-dark) !important;
+  font-variant-ligatures: contextual !important;
+  font-feature-settings: "calt" 1, "ss01" 0 !important;
+}
+
+html:not([data-degen-off]):not([data-degen-scope="code"])[data-degen-cope="1"],
+html:not([data-degen-off]):not([data-degen-scope="code"])[data-degen-cope="1"]
+  :not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-light):not(.fa-thin):not(.fa-duotone):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon):not(.katex):not(.katex *):not(.MathJax):not(.MathJax *) {
+  font-feature-settings: "calt" 1, "ss01" 1 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Scope 2: Code, Addresses & Inputs Only (data-degen-scope="code")
+   -------------------------------------------------------------------------- */
+html:not([data-degen-off])[data-degen-scope="code"]
+  :is(
+    code,
+    code *,
+    pre,
+    pre *,
+    kbd,
+    samp,
+    tt,
+    var,
+    textarea,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    [contenteditable="true"],
+    [contenteditable=""],
+    .monaco-editor,
+    .monaco-editor *,
+    .CodeMirror,
+    .CodeMirror *,
+    .cm-editor,
+    .cm-editor *,
+    .xterm,
+    .xterm *,
+    .hash-tag,
+    .hash-tag *,
+    [data-highlight-target],
+    .font-mono,
+    .font-monospace,
+    .text-monospace,
+    [class*="mono" i],
+    [class*="hash" i],
+    [class*="addr" i],
+    [class*="address" i],
+    [class*="txhash" i],
+    [class*="wallet" i]
+  ):not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon) {
+  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-palette: var(--degen-fp, --degen-dark) !important;
+  font-variant-ligatures: contextual !important;
+  font-feature-settings: "calt" 1, "ss01" 0 !important;
+}
+
+html:not([data-degen-off])[data-degen-scope="code"][data-degen-cope="1"]
+  :is(
+    code,
+    code *,
+    pre,
+    pre *,
+    kbd,
+    samp,
+    tt,
+    var,
+    textarea,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    [contenteditable="true"],
+    [contenteditable=""],
+    .monaco-editor,
+    .monaco-editor *,
+    .CodeMirror,
+    .CodeMirror *,
+    .cm-editor,
+    .cm-editor *,
+    .xterm,
+    .xterm *,
+    .hash-tag,
+    .hash-tag *,
+    [data-highlight-target],
+    .font-mono,
+    .font-monospace,
+    .text-monospace,
+    [class*="mono" i],
+    [class*="hash" i],
+    [class*="addr" i],
+    [class*="address" i],
+    [class*="txhash" i],
+    [class*="wallet" i]
+  ):not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon) {
+  font-feature-settings: "calt" 1, "ss01" 1 !important;
+}

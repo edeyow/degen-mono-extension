@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Degen Mono Everywhere">
+  <!-- Drawn on an 8-unit grid so every edge lands on a whole pixel at 16px. -->
+  <rect x="0" y="0" width="128" height="128" rx="26" fill="#2B3A52"/>
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="#0A0E17"/>
+  <path fill="#22E584" d="M32 8h16v8h16v16H32v8h32v40H48v8H32v-8H16V64h32v-8H16V16h16z"/>
+  <rect x="72" y="64" width="40" height="16" fill="#38BDF8"/>
+  <path fill="none" stroke="#FF3B30" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M20 108q7.33-12 14.67 0t14.67 0 14.67 0 14.67 0 14.67 0 14.66 0"/>
+</svg>

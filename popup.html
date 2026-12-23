@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Degen Mono Everywhere</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="bar">
+    <svg class="mark" viewBox="0 0 128 128" width="24" height="24" aria-hidden="true" focusable="false">
+      <rect width="128" height="128" rx="26" fill="#2B3A52" />
+      <rect x="4" y="4" width="120" height="120" rx="22" fill="#0A0E17" />
+      <path fill="#22E584" d="M32 8h16v8h16v16H32v8h32v40H48v8H32v-8H16V64h32v-8H16V16h16z" />
+      <rect x="72" y="64" width="40" height="16" fill="#38BDF8" />
+      <path fill="none" stroke="#FF3B30" stroke-width="8" stroke-linecap="round" d="M20 108q7.33-12 14.67 0t14.67 0 14.67 0 14.67 0 14.67 0 14.66 0" />
+    </svg>
+    <h1 class="title">DEGEN MONO</h1>
+    <span id="status-pill" data-state="active" role="status">ACTIVE</span>
+    <input type="checkbox" class="switch" id="toggle-master" aria-label="Degen Mono on or off" checked />
+  </header>
+
+  <!-- popup.js sets data-palette on #preview-box at first render. Do not hard-code it here:
+       popup.js treats every [data-palette] element present at load as a palette button.
+       Keep each line a single text node so the font can shape it in one run. -->
+  <div id="preview-box" data-cope="0" data-enabled="1" role="group" aria-label="Live preview">
+    <div class="tape">$SOL +42.5% -$19,400 100x</div>
+    <div class="tape">0xd8dA6BF2aF9D6045 · $182</div>
+    <div class="tape">gm · healthy pullback · soon</div>
+  </div>
+
+  <main>
+    <div class="row" role="group" aria-labelledby="label-where">
+      <span class="label" id="label-where">Where</span>
+      <div class="seg">
+        <button type="button" data-site-mode="all">All Websites</button>
+        <button type="button" data-site-mode="crypto">Crypto Sites <span id="crypto-sites-count">14</span></button>
+      </div>
+    </div>
+
+    <label class="row" id="site-row" for="toggle-site">
+      <span class="label">On</span>
+      <span class="site">
+        <span id="site-hostname">…</span>
+        <span id="site-badge" hidden></span>
+      </span>
+      <input type="checkbox" class="switch" id="toggle-site" />
+    </label>
+
+    <div class="row" role="group" aria-labelledby="label-scope">
+      <span class="label" id="label-scope">Scope</span>
+      <div class="seg">
+        <button type="button" data-scope="all">Whole Page</button>
+        <button type="button" data-scope="code">Code &amp; Addresses</button>
+      </div>
+    </div>
+
+    <div class="row" role="group" aria-labelledby="label-palette">
+      <span class="label" id="label-palette">Palette</span>
+      <div class="seg palettes">
+        <button type="button" data-palette="auto" title="Match the page: dark or light"><span class="dots split" aria-hidden="true"><i></i></span>Auto</button>
+        <button type="button" data-palette="dark" title="Dark Terminal"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Dark</button>
+        <button type="button" data-palette="light" title="Light Paper"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Paper</button>
+        <button type="button" data-palette="bloomberg" title="Bloomberg Amber"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Amber</button>
+        <button type="button" data-palette="solana" title="Solana Neon"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Solana</button>
+      </div>
+    </div>
+
+    <label class="row" id="cope-row" for="toggle-cope">
+      <span class="cope-text">
+        <span class="cope-title">Cope Mode <code class="tag">ss01</code></span>
+        <span class="cope-sub" id="cope-sub">"soon" → never · "healthy pullback" → slow rug</span>
+      </span>
+      <input type="checkbox" class="switch" id="toggle-cope" aria-label="Cope Mode" aria-describedby="cope-sub" />
+    </label>
+  </main>
+
+  <footer>
+    <a href="#" id="open-shortcuts" title="Change the shortcut">Toggle <kbd id="shortcut-badge">Alt+Shift+D</kbd></a>
+    <a href="https://github.com/edeyow/degen-mono" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+/* Popup — Degen Mono Everywhere */
+
+@font-face {
+  font-family: "Degen Mono";
+  src: url("fonts/DegenMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Must match the CPAL palette order in degen-mono/build.py */
+@font-palette-values --degen-dark {
+  font-family: "Degen Mono";
+  base-palette: 0;
+}
+
+@font-palette-values --degen-light {
+  font-family: "Degen Mono";
+  base-palette: 1;
+}
+
+@font-palette-values --degen-bloomberg {
+  font-family: "Degen Mono";
+  base-palette: 2;
+}
+
+@font-palette-values --degen-solana {
+  font-family: "Degen Mono";
+  base-palette: 3;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0a0e14;
+  --well: #06090e;
+  --raised: #1a2332;
+  --line: #1b2432;
+  --line-strong: #2b384c;
+
+  --text: #e6ebf2;
+  --muted: #8d9bb0;
+
+  --emerald: #22e584;
+  --cyan: #38bdf8;
+  --pink: #f472b6;
+  --pink-deep: #db2777;
+
+  --gutter: 12px;
+  --ui: system-ui, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Degen Mono", ui-monospace, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/16px var(--ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 var(--gutter);
+}
+
+.mark {
+  flex: none;
+}
+
+.title {
+  margin: 0;
+  font: 400 13px/16px var(--mono);
+  white-space: nowrap;
+}
+
+#status-pill {
+  --state: var(--muted);
+  margin-right: auto;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--state) 38%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--state) 10%, transparent);
+  color: var(--state);
+  font: 400 10px/15px var(--mono);
+  white-space: nowrap;
+}
+
+#status-pill[data-state="active"] {
+  --state: var(--emerald);
+}
+
+#status-pill[data-state="cope"] {
+  --state: var(--pink);
+}
+
+/* Switch ------------------------------------------------------------------ */
+
+.switch {
+  --on: var(--emerald);
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid #52627a;
+  border-radius: 4px;
+  background: var(--well);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--muted);
+  transition: transform 120ms, background-color 120ms;
+}
+
+.switch:checked {
+  border-color: var(--on);
+  background: color-mix(in srgb, var(--on) 22%, var(--well));
+}
+
+.switch:checked::before {
+  background: var(--on);
+  transform: translateX(13px);
+}
+
+.switch:disabled {
+  cursor: default;
+}
+
+/* Live preview ------------------------------------------------------------ */
+
+#preview-box {
+  --surface: #090d14;
+  --ink: #e2e8f0;
+  --edge: var(--line);
+
+  padding: 9px var(--gutter) 10px;
+  border-block: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  font-palette: --degen-dark;
+  font-variant-ligatures: contextual;
+  font-feature-settings: "calt" 1, "ss01" 0;
+}
+
+.tape {
+  white-space: nowrap;
+  transition: opacity 120ms;
+}
+
+@media (prefers-color-scheme: light) {
+  #preview-box:not([data-palette]),
+  #preview-box[data-palette="auto"] {
+    --surface: #f8fafc;
+    --ink: #0f172a;
+    --edge: #cbd5e1;
+    font-palette: --degen-light;
+  }
+}
+
+#preview-box[data-palette="light"] {
+  --surface: #f8fafc;
+  --ink: #0f172a;
+  --edge: #cbd5e1;
+  font-palette: --degen-light;
+}
+
+#preview-box[data-palette="bloomberg"] {
+  --surface: #0e0c08;
+  --ink: #f5efe6;
+  --edge: #5a3d10;
+  font-palette: --degen-bloomberg;
+}
+
+#preview-box[data-palette="solana"] {
+  --surface: #0b0716;
+  --ink: #f1eeff;
+  --edge: #4a3178;
+  border-top-color: #14694f;
+  font-palette: --degen-solana;
+}
+
+#preview-box[data-cope="1"] {
+  font-feature-settings: "calt" 1, "ss01" 1;
+}
+
+#preview-box[data-enabled="0"] {
+  font-feature-settings: "calt" 0, "ss01" 0;
+}
+
+#preview-box[data-enabled="0"] .tape {
+  opacity: 0.5;
+}
+
+/* Control rows: one label column, one control column ---------------------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+
+.label {
+  flex: none;
+  width: 52px;
+  color: var(--muted);
+}
+
+.seg {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--well);
+}
+
+.seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.seg button:hover {
+  color: var(--text);
+}
+
+.seg button.is-active {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px #40516b;
+  color: #fff;
+}
+
+#crypto-sites-count {
+  margin-left: 2px;
+  color: var(--cyan);
+  font: 400 11px/16px var(--mono);
+}
+
+/* Current tab ------------------------------------------------------------- */
+
+#site-row,
+#cope-row {
+  cursor: pointer;
+}
+
+.site {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 10px;
+}
+
+#site-hostname {
+  overflow: hidden;
+  font: 400 12px/16px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#site-badge,
+.tag {
+  --kind: var(--muted);
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--kind) 38%, transparent);
+  border-radius: 3px;
+  color: var(--kind);
+  font: 400 10px/14px var(--mono);
+}
+
+#site-badge[data-kind="crypto"] {
+  --kind: var(--cyan);
+}
+
+#site-badge[data-kind="custom"] {
+  --kind: #fbbf24;
+}
+
+#site-row.is-disabled {
+  cursor: default;
+}
+
+#site-row.is-disabled > * {
+  opacity: 0.5;
+}
+
+/* Palette ----------------------------------------------------------------- */
+
+.palettes button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.dots {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c1);
+}
+
+.dots i:nth-child(2) {
+  background: var(--c2);
+}
+
+.dots i:nth-child(3) {
+  background: var(--c3);
+}
+
+.split i {
+  border: 1px solid #94a3b8;
+  background: linear-gradient(90deg, #090d14 50%, #f8fafc 50%);
+}
+
+button[data-palette="dark"] {
+  --c1: #38bdf8;
+  --c2: #22e584;
+  --c3: #ff4d6a;
+}
+
+button[data-palette="light"] {
+  --c1: #0284c7;
+  --c2: #059669;
+  --c3: #dc2626;
+}
+
+button[data-palette="bloomberg"] {
+  --c1: #ff9900;
+  --c2: #00d26a;
+  --c3: #ffd166;
+}
+
+button[data-palette="solana"] {
+  --c1: #14f195;
+  --c2: #b87aff;
+  --c3: #ff3366;
+}
+
+/* Cope Mode --------------------------------------------------------------- */
+
+#cope-row {
+  min-height: 50px;
+  transition: background-color 120ms;
+}
+
+#cope-row .switch {
+  --on: var(--pink);
+}
+
+.cope-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cope-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cope-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+#cope-row.is-active {
+  background: color-mix(in srgb, var(--pink-deep) 16%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--pink-deep) 55%, var(--bg));
+}
+
+#cope-row.is-active .cope-title {
+  color: var(--pink);
+}
+
+#cope-row.is-active .tag {
+  --kind: var(--pink);
+}
+
+#cope-row.is-active .cope-sub {
+  color: #d9a9c3;
+}
+
+/* Footer ------------------------------------------------------------------ */
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 var(--gutter);
+  font-size: 11px;
+}
+
+footer a {
+  border-radius: 2px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+footer a:hover {
+  color: var(--text);
+}
+
+kbd {
+  margin-left: 3px;
+  padding: 1px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--well);
+  color: var(--text);
+  font: 400 10px/14px var(--mono);
+}
+
+/* Smart substitutions belong to the preview only: a hostname like gm.100x.example must
+   read literally. Kept after the rules above because the font shorthand resets this. */
+.title,
+#status-pill,
+#crypto-sites-count,
+#site-hostname,
+#site-badge,
+.tag,
+kbd {
+  font-feature-settings: "calt" 0, "ss01" 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .switch,
+  .switch::before,
+  .seg button.is-active,
+  .dots i {
+    forced-color-adjust: none;
+  }
+}

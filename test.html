@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Degen Mono Everywhere — Extension Smoke Test</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e14;
+      --card: #121722;
+      --border: #1e2636;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f141e;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .tweet {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0e131d;
+      margin-bottom: 10px;
+    }
+    .tweet:last-child { margin-bottom: 0; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: #090c12;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 13.5px;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #090c12;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .addr-list {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+    }
+    .hash-tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #090c12;
+      border: 1px solid var(--border);
+    }
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pua-demo::before {
+      content: "\e900";
+      margin-right: 6px;
+      color: #10b981;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Degen Mono Everywhere — Smoke Test</h1>
+        <div class="hint">Press <strong>Alt+Shift+D</strong> or open the popup to toggle Scope, Palettes, and Cope Mode (ss01).</div>
+      </div>
+      <div class="status-bar" id="ext-status">
+        <span class="pill">State: <strong id="st-active">checking…</strong></span>
+        <span class="pill">Scope: <strong id="st-scope">—</strong></span>
+        <span class="pill">Palette: <strong id="st-palette">—</strong></span>
+        <span class="pill">Cope (ss01): <strong id="st-cope">—</strong></span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. Crypto Twitter Feed ($TICKERS, PnL, Danger Squiggles &amp; Gold CT)</h2>
+      <div class="tweet" data-testid="tweetText">
+        gm fam — longed $SOL at $182 and $HYPE at $24.50, currently up +$14,200 (+42.5%, +12x). wagmi lfg!
+      </div>
+      <div class="tweet" data-testid="tweetText">
+        Update: went 100x leverage on perps, all in at the generational bottom, trust me bro. Got liquidated and rugged for -$19,400 (-98%). Fomoed, aped, rekt, ngmi — nfa, funds are safu.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Anti-Poisoning 0x Address Comparison</h2>
+      <div class="addr-list">
+        <div>Legit:   <span class="hash-tag">0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045</span></div>
+        <div>Spoof 1: <span class="hash-tag">0xd8dA6BF26964aF9D7eEd9e03E53415D37aA9604f</span> (last nibble differs)</div>
+        <div>Spoof 2: <span class="hash-tag">0xd8dB6BF26964aF9D7eEd9e03E53415D37aA96045</span> (head nibble differs)</div>
+        <div>Tx Hash: <span class="hash-tag">0x9a1c3f8b2d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a</span></div>
+      </div>
+      <div class="hint">First 4 + last 4 hex chars should shine bright while the middle dims.</div>
+    </section>
+
+    <section class="card">
+      <h2>3. CT Cope Mode (ss01) — Flip Cope Mode in Popup</h2>
+      <div class="tweet">
+        We are building in silence and in it for the tech. This -87% dip is just a healthy pullback while we execute a strategic pivot. Community first — founders taking profits? V2 launching soon.
+      </div>
+      <div class="hint">When Cope Mode is ON: "building in silence" → abandoned repo, "in it for the tech" → bagholder, "healthy pullback" → slow rug, "strategic pivot" → soft rug, "community first" → exit liquidity, "taking profits" → panic selling, "soon" → never. Copying still copies original text!</div>
+    </section>
+
+    <section class="card">
+      <h2>4. Code, Logs &amp; Inputs (Stays Highlighted in "Code &amp; Addresses" Scope)</h2>
+      <pre><code>[18:42:01] FILL  $SOL   +$4,280.50 (+18.4%)  tx=0x4f91a8c0e3b7d21f56c9a8e12b4c77d0e9a1b3c4
+[18:42:19] LIQ   $PEPE  -$9,120.00 (-94.2%)  100x leverage liquidated — rekt
+[18:43:00] SWAP  $USDC  $2.4M -> $ETH        0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code></pre>
+      <input type="text" value="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045  $BTC +12.4%  50x leverage" />
+      <textarea rows="2" spellcheck="false">gm — type $ETH +42% -$500 100x rugged or soon here to test live shaping in plain inputs.</textarea>
+    </section>
+
+    <section class="card">
+      <h2>5. Open &amp; Closed Shadow DOM Penetration</h2>
+      <div class="grid-2">
+        <div id="shadow-open-host"></div>
+        <div id="shadow-closed-host"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6. Icon Preservation &amp; Negative Controls</h2>
+      <div class="icon-row">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" aria-label="SVG check">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="material-icons" title="Excluded by .material-icons">terminal</span>
+        <span class="pua-demo" title="Protected by PUA ::before detection">PUA pseudo-element icon check</span>
+        <span style="font-family: 'CustomIconFont', sans-serif;" title="Protected by ICON_FONT regex">IconFont</span>
+      </div>
+      <div class="tweet" style="margin-top: 12px;">
+        <strong>Negative controls (must stay plain):</strong>
+        ERC-20 · real-time · 2026-12-23 · layer-2 · 0xdead · 0x1234abcd · gmail · gmt · sign · png · $Apple · foo$BAR · sooner · monsoon · unleveraged · 2100x · nfant
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Mount Open and Closed Shadow DOM test cards
+    function mountShadowCard(hostId, mode, label) {
+      const host = document.getElementById(hostId);
+      const shadow = host.attachShadow({ mode });
+      const box = document.createElement('div');
+      box.style.cssText =
+        'padding:12px 14px;border:1px solid #1e2636;border-radius:10px;background:#0e131d;font-size:13.5px;';
+      box.innerHTML =
+        '<div style="color:#8b9bb4;font-size:11px;text-transform:uppercase;margin-bottom:6px;">' +
+        label +
+        '</div>' +
+        '<div>$HYPE +69% -$420 100x rugged · <code>0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code> · soon</div>';
+      shadow.appendChild(box);
+    }
+
+    mountShadowCard('shadow-open-host', 'open', 'Open Shadow Root');
+    mountShadowCard('shadow-closed-host', 'closed', 'Closed Shadow Root');
+
+    // Reflect live html data attributes from content.js
+    function syncStatus() {
+      const h = document.documentElement;
+      const off = h.hasAttribute('data-degen-off');
+      const hasAny =
+        off ||
+        h.hasAttribute('data-degen-scope') ||
+        h.hasAttribute('data-degen-palette');
+      document.getElementById('st-active').textContent = !hasAny
+        ? 'extension not injected'
+        : off
+          ? 'OFF'
+          : 'ON';
+      document.getElementById('st-scope').textContent = h.getAttribute('data-degen-scope') || '—';
+      document.getElementById('st-palette').textContent =
+        h.getAttribute('data-degen-palette') || '—';
+      document.getElementById('st-cope').textContent =
+        h.getAttribute('data-degen-cope') === '1' ? 'ON (ss01)' : 'OFF';
+    }
+
+    syncStatus();
+    new MutationObserver(syncStatus).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [
+        'data-degen-off',
+        'data-degen-scope',
+        'data-degen-palette',
+        'data-degen-cope',
+      ],
+    });
+  </script>
+</body>
+</html>
