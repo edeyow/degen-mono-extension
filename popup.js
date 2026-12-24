@@ -33,6 +33,7 @@
   let settings = sanitizeSettings(DEFAULT_SETTINGS);
   let activeHost = '';
   let hostSupported = false;
+  let answer = null; // what the tab's own content script says, or null if there is none
 
   function setPressedGroup(buttons, attr, activeValue) {
     for (let i = 0; i < buttons.length; i++) {
@@ -52,7 +53,10 @@
       if (!settings.enabled) {
         els.statusPill.textContent = 'PAUSED';
         els.statusPill.dataset.state = 'off';
-      } else if (hostSupported && !isActiveOnHost(settings, activeHost)) {
+      } else if (!answer && hostSupported) {
+        els.statusPill.textContent = 'RELOAD TAB'; // it was open before the install
+        els.statusPill.dataset.state = 'off';
+      } else if (!answer?.hasText || !isActiveOnHost(settings, answer.host)) {
         els.statusPill.textContent = 'OFF HERE';
         els.statusPill.dataset.state = 'off';
       } else if (settings.copeMode) {
@@ -240,7 +244,10 @@
           hostSupported = false;
           activeHost = 'browser page';
         }
-        resolve();
+        chrome.tabs
+          .sendMessage(tabs[0].id, { type: 'degen:ask' }, { frameId: 0 })
+          .then((reply) => (answer = reply ?? null), () => {})
+          .then(resolve);
       });
     });
   }

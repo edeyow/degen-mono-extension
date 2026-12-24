@@ -49,7 +49,7 @@ Chrome will warn that this extension can "read and change all your data on all w
 
 ## Development
 
-The fonts come from [degen-mono](https://github.com/edeyow/degen-mono). With that repo cloned next to this one, `scripts\sync-font.bat` copies freshly built fonts into `fonts/`, and `scripts\package.bat` checks everything the store checks and builds the zip. [`test.html`](test.html) shows every rule on one page.
+The fonts come from [degen-mono](https://github.com/edeyow/degen-mono). With that repo cloned next to this one, `scripts\sync-font.bat` copies freshly built fonts into `fonts/`, and `scripts\package.bat` checks everything the store checks and builds the zip. [`test.html`](test.html) shows every rule on one page, and `tests\popup.bat` checks in a real browser that the popup and the badge agree.
 
 Text, images and answers for the Chrome Web Store are in [`store/`](store/LISTING.md).
 

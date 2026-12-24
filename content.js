@@ -245,6 +245,10 @@
     if (window === window.top) chrome.runtime.sendMessage({ type: "degen:state", active: active && hasText, cope: settings.copeMode })?.catch(() => {});
   }
 
+  // The popup asks, so it can't say anything the page doesn't confirm
+  chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+    if (message?.type === "degen:ask" && window === window.top) reply({ host: host(), hasText });
+  });
   chrome.storage.local.get(DEFAULT_SETTINGS).then((stored) => {
     settings = sanitizeSettings(stored);
     apply();
