@@ -95,6 +95,7 @@
 
   let seen = new WeakSet();
   let waiting = new Set();
+  const iconFonts = new WeakMap(); // the font in an icon's style attribute. The rest of that can change on every frame
 
   /** Once per frame: see which font the page itself gives its new elements. */
   function inspect() {
@@ -127,7 +128,9 @@
     for (const { el, icon, mono } of marks) {
       el.toggleAttribute("data-degen-icon", icon);
       el.toggleAttribute("data-degen-mono", mono);
-      if (icon) iconWatch.observe(el, { attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true, subtree: true });
+      if (!icon) continue;
+      iconFonts.set(el, el.style.fontFamily);
+      iconWatch.observe(el, { attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true, subtree: true });
     }
   }
 
@@ -139,9 +142,9 @@
 
   // Frameworks reuse elements. When an icon turns into something else, it gets the font again.
   const iconWatch = new MutationObserver((records) => {
-    for (const { target } of records) {
+    for (const { target, attributeName } of records) {
       const el = (target instanceof Element ? target : target.parentElement)?.closest("[data-degen-icon]");
-      if (!el) continue;
+      if (!el || (attributeName === "style" && el.style.fontFamily === iconFonts.get(el))) continue;
       el.removeAttribute("data-degen-icon");
       seen.delete(el);
       inspectSoon(el);

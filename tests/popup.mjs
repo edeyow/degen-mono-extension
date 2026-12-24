@@ -52,8 +52,10 @@ const CASES = [
   ["one of Chrome's own pages", ALL, "chrome://version/", "OFF HERE", ""],
   ["a local file", ALL, pathToFileURL(local).href, "ACTIVE", "ON"],
   ["a local file, crypto sites only", CRYPTO, pathToFileURL(local).href, "OFF HERE", ""],
-  // No content script answers in Chrome's own page, just like in a tab from before the install
+  // No content script answers in Chrome's own page, just like in these tabs
   ["a tab from before the install", ALL, "chrome://version/", "RELOAD TAB", "", "http://a.test/page"],
+  ["the same, crypto sites only", CRYPTO, "chrome://version/", "OFF HERE", "", "http://a.test/page"],
+  ["the Chrome Web Store", ALL, "chrome://version/", "OFF HERE", "", "https://chromewebstore.google.com/"],
   ["switched off", { ...ALL, enabled: false }, "http://a.test/page", "PAUSED", ""],
 ];
 

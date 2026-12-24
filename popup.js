@@ -30,6 +30,8 @@
     openShortcuts: document.getElementById('open-shortcuts'),
   };
 
+  const STORES = /^(chromewebstore\.google|microsoftedge\.microsoft)\.com$/; // browsers keep extensions out of these
+
   let settings = sanitizeSettings(DEFAULT_SETTINGS);
   let activeHost = '';
   let hostSupported = false;
@@ -53,7 +55,7 @@
       if (!settings.enabled) {
         els.statusPill.textContent = 'PAUSED';
         els.statusPill.dataset.state = 'off';
-      } else if (!answer && hostSupported) {
+      } else if (!answer && hostSupported && isActiveOnHost(settings, activeHost)) {
         els.statusPill.textContent = 'RELOAD TAB'; // it was open before the install
         els.statusPill.dataset.state = 'off';
       } else if (!answer?.hasText || !isActiveOnHost(settings, answer.host)) {
@@ -232,7 +234,7 @@
           const url = new URL(tabs[0].url);
           if (url.protocol === 'http:' || url.protocol === 'https:') {
             activeHost = normalizeHost(url.hostname);
-            hostSupported = Boolean(activeHost);
+            hostSupported = Boolean(activeHost) && !STORES.test(activeHost);
           } else if (url.protocol === 'file:') {
             activeHost = 'local file';
             hostSupported = false;
