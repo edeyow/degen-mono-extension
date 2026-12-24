@@ -55,48 +55,60 @@ html[data-degen-palette="light"] { --degen-palette: --degen-light; }
 html[data-degen-palette="bloomberg"] { --degen-palette: --degen-bloomberg; }
 html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
 
-/* 1. Text: the whole page, or with the "code" scope only addresses, hashes and the fields you type in.
-   :not(#_) three times outranks any page style. The list after it is icons and formulas. */
-html:not([data-degen-off], [data-degen-scope="code"]) *,
-html[data-degen-scope="code"]:not([data-degen-off]) :is(
-  textarea,
-  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
-  [contenteditable], [contenteditable] *,
-  .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]
-) {
-  &:not(#_):not(#_):not(#_):not(
-    [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
-    .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
-    .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
-    .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
-    .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+/* Among !important rules the first layer wins: over the second one, and over every rule of the page.
+   Chrome puts an extension's stylesheet in front of the page's own, so the first layer is this one. */
+@layer degen-code, degen-text;
+
+/* Lets an element whose own style attribute says !important follow the rules below, see inspect() in content.js */
+@property --degen-own { syntax: "*"; inherits: false; }
+
+/* 1. Text: the whole page, or with the "code" scope only addresses, hashes and the fields you type in. The :not() list is icons and formulas. */
+@layer degen-text {
+  html:not([data-degen-off], [data-degen-scope="code"]) *,
+  html[data-degen-scope="code"]:not([data-degen-off]) :is(
+    textarea,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
+    [contenteditable], [contenteditable] *,
+    .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]
   ) {
-    font-family: var(--degen-face) !important;
-    font-variant-ligatures: contextual !important; /* letter-spacing would switch the colors off without this */
-    font-feature-settings: var(--degen-features) !important;
-    font-palette: var(--degen-palette) !important;
+    &:not(
+      [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
+      .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
+      .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
+      .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
+      .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
+      .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+    ) {
+      --degen-own: var(--degen-face) !important;
+      font-family: var(--degen-face) !important;
+      font-variant-ligatures: contextual !important; /* letter-spacing would switch the colors off without this */
+      font-feature-settings: var(--degen-features) !important;
+      font-palette: var(--degen-palette) !important;
+    }
   }
 }
 
-/* 2. Code keeps its columns, so it is always set in Mono. The fourth :not(#_) lets it win over rule 1. */
-html:not([data-degen-off]) :is(
-  code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *,
-  .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *,
-  .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *,
-  [data-degen-mono], [data-degen-mono] *
-) {
-  &:not(#_):not(#_):not(#_):not(#_):not(
-    [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
-    .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
-    .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
-    .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
-    .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+/* 2. Code keeps its columns, so it is always set in Mono. */
+@layer degen-code {
+  html:not([data-degen-off]) :is(
+    code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *,
+    .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *,
+    .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *,
+    [data-degen-mono], [data-degen-mono] *
   ) {
-    font-family: "Degen Mono", monospace !important;
-    font-variant-ligatures: contextual !important;
-    font-feature-settings: var(--degen-features) !important;
-    font-palette: var(--degen-palette) !important;
+    &:not(
+      [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
+      .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
+      .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
+      .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
+      .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
+      .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+    ) {
+      --degen-own: "Degen Mono", monospace !important;
+      font-family: "Degen Mono", monospace !important;
+      font-variant-ligatures: contextual !important;
+      font-feature-settings: var(--degen-features) !important;
+      font-palette: var(--degen-palette) !important;
+    }
   }
 }

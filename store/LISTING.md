@@ -22,7 +22,7 @@ COPE MODE
 Off until you ask for it. "Healthy pullback" reads as slow rug, "soon" as never. Copy the text and you get the original.
 
 HOW IT WORKS
-A font does the coloring. The extension switches pages to Degen Sans, and code to Degen Mono. The text on the page never changes and nothing moves.
+A font does the coloring. The extension switches pages to Degen Sans, and code to Degen Mono. The text on the page never changes.
 
 Use it everywhere or only on crypto sites, add or remove single sites, and pick from four palettes. Auto suits light and dark pages.
 
