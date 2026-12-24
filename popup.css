@@ -8,26 +8,23 @@
   font-display: block;
 }
 
+@font-face {
+  font-family: "Degen Sans";
+  src: url("fonts/DegenSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
 /* Must match the CPAL palette order in degen-mono/build.py */
-@font-palette-values --degen-dark {
-  font-family: "Degen Mono";
-  base-palette: 0;
-}
-
-@font-palette-values --degen-light {
-  font-family: "Degen Mono";
-  base-palette: 1;
-}
-
-@font-palette-values --degen-bloomberg {
-  font-family: "Degen Mono";
-  base-palette: 2;
-}
-
-@font-palette-values --degen-solana {
-  font-family: "Degen Mono";
-  base-palette: 3;
-}
+@font-palette-values --degen-dark { font-family: "Degen Mono"; base-palette: 0; }
+@font-palette-values --degen-dark { font-family: "Degen Sans"; base-palette: 0; }
+@font-palette-values --degen-light { font-family: "Degen Mono"; base-palette: 1; }
+@font-palette-values --degen-light { font-family: "Degen Sans"; base-palette: 1; }
+@font-palette-values --degen-bloomberg { font-family: "Degen Mono"; base-palette: 2; }
+@font-palette-values --degen-bloomberg { font-family: "Degen Sans"; base-palette: 2; }
+@font-palette-values --degen-solana { font-family: "Degen Mono"; base-palette: 3; }
+@font-palette-values --degen-solana { font-family: "Degen Sans"; base-palette: 3; }
 
 :root {
   color-scheme: dark;
@@ -213,6 +210,10 @@ body {
   --edge: #4a3178;
   border-top-color: #14694f;
   font-palette: --degen-solana;
+}
+
+#preview-box[data-face="sans"] {
+  font-family: "Degen Sans", sans-serif;
 }
 
 #preview-box[data-cope="1"] {

@@ -1,44 +1,27 @@
-/* MAIN-world hook (document_start): notify content.js whenever a ShadowRoot is attached */
+// Degen Mono Everywhere — MAIN world Shadow DOM hook (runs at document_start).
+// Patches Element.prototype.attachShadow so newly attached open & closed shadow roots
+// notify the isolated-world content script immediately with zero DOM mutation.
 (() => {
-  'use strict';
+  const GUARD = Symbol.for("__degen_mono_shadow_hook__");
+  if (window[GUARD]) return;
+  window[GUARD] = true;
 
-  const FLAG = '__degenMonoShadowPatched';
-  if (globalThis[FLAG]) return;
-  globalThis[FLAG] = true;
+  const EVENT_NAME = "degen-shadow";
+  const origAttachShadow = Element.prototype.attachShadow;
+  if (typeof origAttachShadow !== "function") return;
 
-  const proto = Element && Element.prototype;
-  const origAttachShadow = proto && proto.attachShadow;
-  if (typeof origAttachShadow !== 'function') return;
-
-  const EVENT_NAME = '__degen_mono_shadow__';
-
-  function notifyHost(host) {
+  Element.prototype.attachShadow = function attachShadowPatched(init) {
+    const root = origAttachShadow.call(this, init);
     try {
-      if (host && host.isConnected) {
-        host.dispatchEvent(new CustomEvent(EVENT_NAME, { bubbles: true, composed: true }));
-      }
-    } catch (_) {
-      // Ignore cross-origin / restricted host exceptions
+      this.dispatchEvent(
+        new CustomEvent(EVENT_NAME, {
+          bubbles: true,
+          composed: true
+        })
+      );
+    } catch {
+      // Ignore if host cannot dispatch events in exotic custom element states.
     }
-  }
-
-  function patchedAttachShadow(init) {
-    const shadowRoot = origAttachShadow.call(this, init);
-    if (this.isConnected) {
-      notifyHost(this);
-    } else {
-      queueMicrotask(() => notifyHost(this));
-    }
-    return shadowRoot;
-  }
-
-  try {
-    Object.defineProperty(proto, 'attachShadow', {
-      value: patchedAttachShadow,
-      configurable: true,
-      writable: true,
-    });
-  } catch (_) {
-    // Some locked-down environments freeze Element.prototype
-  }
+    return root;
+  };
 })();

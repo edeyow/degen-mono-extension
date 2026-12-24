@@ -1,409 +1,270 @@
-/* Content Script (ISOLATED world, document_start) — Degen Mono Everywhere */
+// Degen Mono Everywhere: runs in every frame, before the page's own scripts.
+// font.css does the coloring. This file switches it on and off, picks the palette that reads well
+// on the page, keeps icons and code in the right font, and brings the same rules into shadow roots.
 (() => {
-  'use strict';
+  if (window.degenLoaded) return;
+  window.degenLoaded = true;
 
+  let html = document.documentElement;
   const { DEFAULT_SETTINGS, sanitizeSettings, isActiveOnHost } = globalThis.DEGEN_MONO;
+  let settings = { ...DEFAULT_SETTINGS };
+  let active = true; // font.css colors the page from the first paint, until the settings say otherwise
 
-  const SHADOW_EVENT = '__degen_mono_shadow__';
-  const PUA_RE = /[\uE000-\uF8FF]/;
-  const ICON_FONT_RE =
-    /icon|symbol|awesome|glyph|octicon|codicon|icomoon|material|feather|lucide|remix|tabler|phosphor|dashicons|ionicons|wingdings|webdings|dingbat|emoji|katex|mathjax/i;
+  /* ---------------------------------------------------------------- Shadow roots */
 
-  const ICON_EXCLUSION =
-    ':not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon)';
+  // The two rules at the end of font.css, for places a page stylesheet can't reach. Keep them in step.
+  const SMALL = `textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), [contenteditable], [contenteditable] *, .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]`;
+  const CODE = `code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *, .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *, .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *, [data-degen-mono], [data-degen-mono] *`;
+  const SKIP = `[data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *, .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *, .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone, .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols, .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri`;
+  const STRONG = ":not(#_):not(#_):not(#_)";
+  const PALETTES = ["dark", "light", "bloomberg", "solana"]
+    .flatMap((name, i) => ["Mono", "Sans"].map((cut) => `@font-palette-values --degen-${name} { font-family: "Degen ${cut}"; base-palette: ${i}; }`))
+    .join("\n");
+  const rule = (target, face, strong) => `:is(${target})${strong}:not(${SKIP}) {
+    font-family: ${face} !important;
+    font-variant-ligatures: contextual !important;
+    font-feature-settings: var(--degen-features) !important;
+    font-palette: var(--degen-palette) !important;
+  }`;
 
-  const CODE_TARGETS =
-    ':is(code, code *, pre, pre *, kbd, samp, tt, var, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]), [contenteditable="true"], [contenteditable=""], .monaco-editor, .monaco-editor *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .xterm, .xterm *, .hash-tag, .hash-tag *, [data-highlight-target], .font-mono, .font-monospace, .text-monospace, [class*="mono" i], [class*="hash" i], [class*="addr" i], [class*="address" i], [class*="txhash" i], [class*="wallet" i])';
-
-  const PALETTE_NAMES = {
-    dark: '--degen-dark',
-    light: '--degen-light',
-    bloomberg: '--degen-bloomberg',
-    solana: '--degen-solana',
-  };
-
-  let currentSettings = sanitizeSettings(DEFAULT_SETTINGS);
-  let currentActive = false;
-  let currentAutoTheme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-
-  const adoptedRoots = new WeakSet();
-  const observedRoots = new WeakSet();
-  const checkedIcons = new WeakSet();
-  const pendingRoots = new Set();
-  let flushScheduled = false;
-
-  let shadowSheet = null;
-  try {
-    shadowSheet = new CSSStyleSheet();
-  } catch (_) {
-    shadowSheet = null;
+  const sheet = new CSSStyleSheet();
+  let sheetText = "";
+  function updateSheet() {
+    const text = active
+      ? [PALETTES, rule(settings.scope === "code" ? SMALL : "*", "var(--degen-face)", STRONG), rule(CODE, `"Degen Mono", monospace`, `${STRONG}:not(#_)`)].join("\n")
+      : "";
+    if (text !== sheetText) sheet.replaceSync((sheetText = text));
   }
 
-  /* ----------------------------------------------------------------------
-     Hostname resolution (iframe-aware via location.ancestorOrigins)
-     ---------------------------------------------------------------------- */
-  function getEffectiveHost() {
+  const roots = new WeakSet();
+  const CAN_HOST = /-|^(article|aside|blockquote|body|div|footer|h[1-6]|header|main|nav|p|section|span)$/;
+  function shadowOf(el) {
+    if (!CAN_HOST.test(el.localName)) return null;
     try {
-      if (window.top !== window && location.ancestorOrigins && location.ancestorOrigins.length > 0) {
-        const topOrigin = location.ancestorOrigins[location.ancestorOrigins.length - 1];
-        if (topOrigin && topOrigin !== 'null') {
-          return new URL(topOrigin).hostname;
-        }
-      }
-    } catch (_) {
-      // Fallback to own hostname
-    }
-    return location.hostname || '';
-  }
-
-  /* ----------------------------------------------------------------------
-     Auto Light/Dark Background Detection
-     ---------------------------------------------------------------------- */
-  function parseRgbColor(str) {
-    if (!str || str === 'transparent') return null;
-    const m = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
-    if (!m) return null;
-    const alpha = m[4] === undefined ? 1 : parseFloat(m[4]);
-    if (alpha < 0.2) return null;
-    return [Number(m[1]), Number(m[2]), Number(m[3])];
-  }
-
-  function detectPageTheme() {
-    try {
-      const targets = [document.body, document.documentElement];
-      for (let i = 0; i < targets.length; i++) {
-        const el = targets[i];
-        if (!el) continue;
-        const rgb = parseRgbColor(getComputedStyle(el).backgroundColor);
-        if (rgb) {
-          const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-          return luminance > 140 ? 'light' : 'dark';
-        }
-      }
-    } catch (_) {
-      // Ignore if computed style unavailable
-    }
-    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
-
-  function getResolvedPaletteName() {
-    if (currentSettings.palette === 'auto') {
-      return currentAutoTheme === 'light' ? '--degen-light' : '--degen-dark';
-    }
-    return PALETTE_NAMES[currentSettings.palette] || '--degen-dark';
-  }
-
-  /* ----------------------------------------------------------------------
-     Shadow DOM Stylesheet Builder (shared single CSSStyleSheet)
-     ---------------------------------------------------------------------- */
-  function buildShadowCss() {
-    if (!currentActive) return '';
-
-    const paletteDecl = `
-@font-palette-values --degen-dark { font-family: "Degen Mono"; base-palette: 0; }
-@font-palette-values --degen-light { font-family: "Degen Mono"; base-palette: 1; }
-@font-palette-values --degen-bloomberg { font-family: "Degen Mono"; base-palette: 2; }
-@font-palette-values --degen-solana { font-family: "Degen Mono"; base-palette: 3; }
-`;
-    const fp = getResolvedPaletteName();
-    const ss01 = currentSettings.copeMode ? 1 : 0;
-
-    if (currentSettings.scope === 'code') {
-      return `${paletteDecl}
-${CODE_TARGETS}${ICON_EXCLUSION} {
-  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-palette: ${fp} !important;
-  font-variant-ligatures: contextual !important;
-  font-feature-settings: "calt" 1, "ss01" ${ss01} !important;
-}`;
-    }
-
-    return `${paletteDecl}
-:host,
-*${ICON_EXCLUSION} {
-  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-palette: ${fp} !important;
-  font-variant-ligatures: contextual !important;
-  font-feature-settings: "calt" 1, "ss01" ${ss01} !important;
-}`;
-  }
-
-  function updateShadowSheet() {
-    if (!shadowSheet) return;
-    try {
-      shadowSheet.replaceSync(buildShadowCss());
-    } catch (_) {
-      // Ignore stylesheet sync errors on restricted documents
+      return chrome.dom.openOrClosedShadowRoot(el);
+    } catch {
+      return el.shadowRoot ?? null; // the built-in test page runs without chrome.dom
     }
   }
 
-  /* ----------------------------------------------------------------------
-     Apply State to <html> Data Attributes + Shadow Roots
-     ---------------------------------------------------------------------- */
-  function applyState() {
-    const html = document.documentElement;
-    if (!html) return;
-
-    const host = getEffectiveHost();
-    currentActive = isActiveOnHost(currentSettings, host);
-
-    if (currentActive) {
-      html.removeAttribute('data-degen-off');
-    } else {
-      html.setAttribute('data-degen-off', '');
+  /** Style every shadow root in this subtree right away, before it gets painted. */
+  function styleShadows(node) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
+    for (let el = node.nodeType === Node.ELEMENT_NODE ? node : walker.nextNode(); el; el = walker.nextNode()) {
+      const root = el instanceof HTMLElement ? shadowOf(el) : null;
+      if (!root || roots.has(root)) continue;
+      roots.add(root);
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      watch(root);
+      styleShadows(root);
+      inspectSoon(...root.children);
     }
-
-    html.setAttribute('data-degen-scope', currentSettings.scope);
-    html.setAttribute('data-degen-palette', currentSettings.palette);
-
-    if (currentSettings.palette === 'auto') {
-      html.setAttribute('data-degen-auto-theme', currentAutoTheme);
-    } else {
-      html.removeAttribute('data-degen-auto-theme');
-    }
-
-    if (currentSettings.copeMode) {
-      html.setAttribute('data-degen-cope', '1');
-    } else {
-      html.removeAttribute('data-degen-cope');
-    }
-
-    updateShadowSheet();
   }
 
-  /* ----------------------------------------------------------------------
-     Icon Font Protection (markIcons) & Shadow Root Penetration
-     ---------------------------------------------------------------------- */
-  function getShadowRoot(el) {
-    if (!el || el.nodeType !== 1) return null;
-    try {
-      if (typeof chrome !== 'undefined' && chrome.dom && chrome.dom.openOrClosedShadowRoot) {
-        return chrome.dom.openOrClosedShadowRoot(el);
-      }
-    } catch (_) {
-      // Fallback to open shadowRoot
-    }
-    return el.shadowRoot || null;
+  // shadow-main.js reports roots attached to elements that were already on the page.
+  // For an element inside a closed root the path ends at the outer host, so look in there again.
+  window.addEventListener("degen-shadow", (event) => {
+    const host = event.composedPath()[0];
+    if (!(host instanceof HTMLElement)) return;
+    const known = shadowOf(host);
+    styleShadows(known && roots.has(known) ? known : host);
+  }, true);
+
+  /* ---------------------------------------------------------------- Icons and code */
+
+  // An icon font draws "home" as a house, so those elements keep their font: a short plain word, in a
+  // font that is called an icon font.
+  const PRIVATE_USE = /[\uE000-\uF8FF]/;
+  const ICON_FONT = /icon|symbol|awesome|glyph|remix|feather|lucide|phosphor|dingbat|webdings/i;
+  const ICON_NAME = /^[a-z0-9_ ]{1,40}$/;
+  const MONO_FONT = /\bmonospace\b|\bmono\b|consolas|menlo|monaco|courier|fira ?code|cascadia|inconsolata|iosevka/i;
+  // Editors re-render when an attribute changes inside them, and font.css knows them all by name
+  const EDITORS = `[contenteditable]:not([contenteditable="false"]), .monaco-editor, .cm-editor, .CodeMirror, .ace_editor, .xterm`;
+
+  // Rows in a list are styled alike, so elements with the same tags and classes all the way up share
+  // one lookup. Asking the browser for every element's font would double the time a big page takes.
+  const kindOf = new WeakMap(); // element -> its entry in kinds
+  const kinds = new Map(); // "parent entry, tag, class, style" -> { id, family }
+  function familyOf(el) {
+    const key = `${kindOf.get(el.parentElement)?.id ?? ""} ${el.localName} ${el.className} ${el.getAttribute("style") ?? ""}`;
+    let kind = kinds.get(key);
+    if (!kind) kinds.set(key, (kind = { id: kinds.size, family: getComputedStyle(el).fontFamily }));
+    kindOf.set(el, kind);
+    return kind.family;
   }
 
-  function adoptShadowRoot(root) {
-    if (!root) return;
-    if (shadowSheet && !adoptedRoots.has(root)) {
-      adoptedRoots.add(root);
-      try {
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, shadowSheet];
-      } catch (_) {
-        // Fallback: some non-standard shadow roots disallow adoptedStyleSheets
+  function isIcon(el, family) {
+    if (el.childElementCount) return false;
+    const text = el.textContent.trim();
+    if (!text) return PRIVATE_USE.test(getComputedStyle(el, "::before").content + getComputedStyle(el, "::after").content);
+    if (text.length <= 4 && PRIVATE_USE.test(text)) return true;
+    return ICON_NAME.test(text) && ICON_FONT.test(family.split(",")[0]);
+  }
+
+  const seen = new WeakSet();
+  let waiting = new Set();
+
+  /** Once per frame: see which font the page itself gives its new elements. */
+  function inspect() {
+    const batch = [...waiting].filter((el) => el.isConnected && !seen.has(el) && !waiting.has(el.parentElement) && !el.closest(EDITORS));
+    waiting = new Set();
+    toneSoon();
+    if (!batch.length) return;
+
+    // font.css skips anything under a probe, so for a moment the page's own fonts show through.
+    // It is all undone before the browser can paint.
+    for (const el of batch) el.setAttribute("data-degen-probe", "");
+    const icons = [];
+    const mono = [];
+    for (const top of batch) {
+      const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT, (el) => (seen.has(el) || el.matches(EDITORS) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+      for (let el = top; el; el = walker.nextNode()) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (!(el instanceof HTMLElement)) continue;
+        const family = familyOf(el);
+        if (isIcon(el, family)) icons.push(el);
+        else if (MONO_FONT.test(family)) mono.push(el);
       }
     }
-    observeRoot(root);
-    scheduleScan(root);
-  }
-
-  function isIconElement(el) {
-    if (!el || el.nodeType !== 1) return false;
-    if (el.hasAttribute('data-degen-icon')) return true;
-
-    const tag = el.tagName;
-    if (tag === 'SVG' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META') {
-      return false;
-    }
-
-    // 1. Inline style font-family check (always reflects author intent even while Degen Mono is active)
-    if (el.style && el.style.fontFamily && ICON_FONT_RE.test(el.style.fontFamily)) {
-      return true;
-    }
-
-    // 2. Direct PUA text node check (leaf elements containing U+E000-F8FF)
-    if (el.childElementCount === 0) {
-      const txt = el.textContent;
-      if (txt && txt.length <= 4 && PUA_RE.test(txt)) {
-        return true;
-      }
-    }
-
-    // 3. Computed font-family & ::before / ::after PUA glyph checks
-    try {
-      const cs = getComputedStyle(el);
-      if (cs.fontFamily && !cs.fontFamily.includes('Degen Mono') && ICON_FONT_RE.test(cs.fontFamily)) {
-        return true;
-      }
-      const beforeContent = getComputedStyle(el, '::before').content;
-      if (beforeContent && beforeContent !== 'none' && beforeContent !== 'normal' && PUA_RE.test(beforeContent)) {
-        return true;
-      }
-      const afterContent = getComputedStyle(el, '::after').content;
-      if (afterContent && afterContent !== 'none' && afterContent !== 'normal' && PUA_RE.test(afterContent)) {
-        return true;
-      }
-    } catch (_) {
-      // Element may be disconnected
-    }
-
-    return false;
-  }
-
-  function markIconsAndShadows(root) {
-    if (!root) return;
-    const isElement = root.nodeType === 1;
-    const startNode = isElement ? root : root.body || root.documentElement || root;
-    if (!startNode) return;
-
-    if (isElement) {
-      const sr = getShadowRoot(startNode);
-      if (sr) adoptShadowRoot(sr);
-      if (!checkedIcons.has(startNode)) {
-        checkedIcons.add(startNode);
-        if (isIconElement(startNode)) {
-          startNode.setAttribute('data-degen-icon', '1');
-        }
-      }
-    }
-
-    const walker = document.createTreeWalker(startNode, NodeFilter.SHOW_ELEMENT);
-    let node;
-    let count = 0;
-    const MAX_PER_PASS = 4000;
-
-    while ((node = walker.nextNode())) {
-      const sr = getShadowRoot(node);
-      if (sr) adoptShadowRoot(sr);
-
-      if (checkedIcons.has(node)) continue;
-      checkedIcons.add(node);
-
-      if (isIconElement(node)) {
-        node.setAttribute('data-degen-icon', '1');
-      }
-
-      if (++count >= MAX_PER_PASS) break;
+    for (const el of batch) el.removeAttribute("data-degen-probe");
+    // While the page is still arriving, the parser can add a shadow root after it reported the element
+    if (document.readyState === "loading") batch.forEach(styleShadows);
+    for (const el of mono) el.setAttribute("data-degen-mono", "");
+    for (const el of icons) {
+      el.setAttribute("data-degen-icon", "");
+      iconWatch.observe(el, { attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true, subtree: true });
     }
   }
 
-  function flushPendingScans() {
-    flushScheduled = false;
-    if (pendingRoots.size === 0) return;
-    const batch = Array.from(pendingRoots);
-    pendingRoots.clear();
-    for (let i = 0; i < batch.length; i++) {
-      const target = batch[i];
-      if (target && (target.isConnected || target instanceof ShadowRoot || target === document)) {
-        markIconsAndShadows(target);
-      }
-    }
+  function inspectSoon(...elements) {
+    if (!waiting.size) requestAnimationFrame(inspect);
+    for (const el of elements) waiting.add(el);
   }
 
-  function scheduleScan(root) {
-    if (!root) return;
-    pendingRoots.add(root);
-    if (!flushScheduled) {
-      flushScheduled = true;
-      queueMicrotask(flushPendingScans);
-    }
-  }
-
-  function observeRoot(root) {
-    if (!root || observedRoots.has(root)) return;
-    observedRoots.add(root);
-    try {
-      const mo = new MutationObserver((mutations) => {
-        for (let i = 0; i < mutations.length; i++) {
-          const added = mutations[i].addedNodes;
-          for (let j = 0; j < added.length; j++) {
-            const n = added[j];
-            if (n.nodeType === 1) {
-              scheduleScan(n);
-            }
-          }
-        }
-      });
-      mo.observe(root, { childList: true, subtree: true });
-    } catch (_) {
-      // Ignore if root cannot be observed
-    }
-  }
-
-  /* ----------------------------------------------------------------------
-     Event Listeners & Boot
-     ---------------------------------------------------------------------- */
-  document.addEventListener(
-    SHADOW_EVENT,
-    (event) => {
-      const host = event.target;
-      const sr = getShadowRoot(host);
-      if (sr) adoptShadowRoot(sr);
-    },
-    true
-  );
-
-  const colorSchemeMql = matchMedia('(prefers-color-scheme: light)');
-  if (colorSchemeMql && colorSchemeMql.addEventListener) {
-    colorSchemeMql.addEventListener('change', () => {
-      currentAutoTheme = detectPageTheme();
-      if (currentSettings.palette === 'auto') {
-        applyState();
-      }
-    });
-  }
-
-  function refreshAutoTheme() {
-    const detected = detectPageTheme();
-    if (detected !== currentAutoTheme) {
-      currentAutoTheme = detected;
-      if (currentSettings.palette === 'auto') {
-        applyState();
-      }
-    }
-  }
-
-  function onDomReady() {
-    refreshAutoTheme();
-    observeRoot(document.documentElement);
-    scheduleScan(document);
-
-    // Watch theme toggles on <html> / <body> (e.g. X, Discord, Etherscan dark/light switches)
-    try {
-      const themeObserver = new MutationObserver(() => {
-        if (currentSettings.palette === 'auto') {
-          queueMicrotask(refreshAutoTheme);
-        }
-      });
-      themeObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'style', 'data-theme', 'data-bs-theme', 'data-color-mode'],
-      });
-      if (document.body) {
-        themeObserver.observe(document.body, {
-          attributes: true,
-          attributeFilter: ['class', 'style', 'data-theme', 'data-bs-theme'],
-        });
-      }
-    } catch (_) {}
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', onDomReady, { once: true });
-  } else {
-    onDomReady();
-  }
-
-  chrome.storage.local.get(DEFAULT_SETTINGS, (raw) => {
-    if (chrome.runtime.lastError) return;
-    currentSettings = sanitizeSettings(raw);
-    applyState();
-    if (document.body) {
-      refreshAutoTheme();
-      scheduleScan(document);
+  // Frameworks reuse elements. When an icon turns into something else, it gets the font again.
+  const iconWatch = new MutationObserver((records) => {
+    for (const { target } of records) {
+      const el = (target instanceof Element ? target : target.parentElement)?.closest("[data-degen-icon]");
+      if (!el) continue;
+      el.removeAttribute("data-degen-icon");
+      seen.delete(el);
+      inspectSoon(el);
     }
   });
 
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local') return;
-    const next = { ...currentSettings };
-    for (const [key, change] of Object.entries(changes)) {
-      next[key] = change.newValue;
+  const added = new MutationObserver((records) => {
+    const fresh = new Set();
+    for (const { target, addedNodes } of records) {
+      if (target === document && document.documentElement && document.documentElement !== html) {
+        html = document.documentElement; // document.write() started the page over
+        apply();
+      }
+      for (const node of addedNodes) if (node.nodeType === Node.ELEMENT_NODE) fresh.add(node);
     }
-    currentSettings = sanitizeSettings(next);
-    applyState();
+    for (const el of fresh) {
+      if (fresh.has(el.parentNode)) continue; // comes along with its parent
+      styleShadows(el);
+      inspectSoon(el);
+    }
+  });
+  const watch = (root) => added.observe(root, { childList: true, subtree: true });
+
+  /* ---------------------------------------------------------------- The "auto" palette */
+
+  let pixel;
+  /** Brightness from 0 to 255, or null if you can see through it. */
+  function brightness(color) {
+    let [r, g, b, a = 1] = color.startsWith("rgb") ? color.match(/[\d.]+/g).map(Number) : [];
+    if (r === undefined) {
+      // oklch(), color() and friends: let a canvas work it out
+      pixel ??= new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+      pixel.clearRect(0, 0, 1, 1);
+      pixel.fillStyle = color;
+      pixel.fillRect(0, 0, 1, 1);
+      [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+      a /= 255;
+    }
+    return a < 0.5 ? null : 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  // Looking at the page forces a layout, so wait until the browser has just finished one
+  let toneTimer = 0;
+  function toneSoon(delay = 500) {
+    if (toneTimer && delay) return;
+    clearTimeout(toneTimer);
+    toneTimer = setTimeout(() => {
+      toneTimer = 0;
+      requestAnimationFrame(() => setTimeout(updateTone));
+    }, delay);
+  }
+
+  /** Is the page dark? The light palette is unreadable on black, and the dark one on white. */
+  function updateTone() {
+    if (settings.palette !== "auto" || !document.body) return;
+    let tone = getComputedStyle(html).colorScheme.includes("dark") && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // The first solid background behind the middle of the window, or else the page's own
+    const layers = [];
+    for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el; el = el.parentElement) layers.push(el);
+    for (const el of [...layers, document.body]) {
+      const light = brightness(getComputedStyle(el).backgroundColor);
+      if (light === null) continue;
+      tone = light < 128 ? "dark" : "light";
+      break;
+    }
+    if (html.getAttribute("data-degen-tone") !== tone) html.setAttribute("data-degen-tone", tone);
+  }
+
+  /* ---------------------------------------------------------------- Settings */
+
+  /** The site in the address bar, also from inside a frame. */
+  function host() {
+    const origins = window === window.top ? [] : location.ancestorOrigins;
+    return (origins.length ? URL.parse(origins[origins.length - 1]) : null)?.hostname ?? location.hostname;
+  }
+
+  function apply() {
+    active = isActiveOnHost(settings, host());
+    html.toggleAttribute("data-degen-off", !active);
+    html.toggleAttribute("data-degen-cope", settings.copeMode);
+    html.setAttribute("data-degen-scope", settings.scope);
+    html.setAttribute("data-degen-face", settings.face);
+    html.setAttribute("data-degen-palette", settings.palette);
+    if (settings.palette !== "auto") html.removeAttribute("data-degen-tone");
+    toneSoon(0);
+    updateSheet();
+    report();
+  }
+
+  /** The badge shows what this tab really looks like: Crypto Sites mode leaves most tabs alone. */
+  function report() {
+    if (window === window.top) chrome.runtime.sendMessage({ type: "degen:state", active, cope: settings.copeMode })?.catch(() => {});
+  }
+
+  chrome.storage.local.get(DEFAULT_SETTINGS).then((stored) => {
+    settings = sanitizeSettings(stored);
+    apply();
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    settings = sanitizeSettings({ ...settings, ...Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])) });
+    apply();
+  });
+
+  updateSheet();
+  styleShadows(html);
+  inspectSoon(html);
+  watch(document);
+  addEventListener("load", () => toneSoon(0));
+  addEventListener("pageshow", (event) => event.persisted && report()); // back from the back/forward cache
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => toneSoon(0));
+  // Theme switches usually flip a class or a style on <html> or <body>
+  const theme = new MutationObserver(() => toneSoon(0));
+  const themeAttributes = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode", "data-bs-theme"] };
+  theme.observe(html, themeAttributes);
+  document.addEventListener("DOMContentLoaded", () => {
+    styleShadows(html);
+    toneSoon(0);
+    theme.observe(document.body, themeAttributes);
   });
 })();

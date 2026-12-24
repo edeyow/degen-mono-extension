@@ -29,12 +29,14 @@
 
   const VALID_PALETTES = new Set(PALETTES.map((p) => p.id));
   const VALID_SCOPES = new Set(['all', 'code']);
+  const VALID_FACES = new Set(['sans', 'mono']);
   const VALID_SITE_MODES = new Set(['all', 'crypto']);
 
   const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
     siteMode: 'all', // 'all' | 'crypto'
     scope: 'all', // 'all' | 'code'
+    face: 'sans', // 'sans' | 'mono'. Code is always set in Mono
     palette: 'auto', // 'auto' | 'dark' | 'light' | 'bloomberg' | 'solana'
     copeMode: false, // ss01 CT Cope Mode
     siteOverrides: {}, // { [normalizedHost]: boolean }
@@ -67,6 +69,7 @@
       enabled: typeof src.enabled === 'boolean' ? src.enabled : DEFAULT_SETTINGS.enabled,
       siteMode: VALID_SITE_MODES.has(src.siteMode) ? src.siteMode : DEFAULT_SETTINGS.siteMode,
       scope: VALID_SCOPES.has(src.scope) ? src.scope : DEFAULT_SETTINGS.scope,
+      face: VALID_FACES.has(src.face) ? src.face : DEFAULT_SETTINGS.face,
       palette: VALID_PALETTES.has(src.palette) ? src.palette : DEFAULT_SETTINGS.palette,
       copeMode: typeof src.copeMode === 'boolean' ? src.copeMode : DEFAULT_SETTINGS.copeMode,
       siteOverrides: overrides,

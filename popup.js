@@ -21,6 +21,7 @@
     siteBadge: document.getElementById('site-badge'),
     toggleSite: document.getElementById('toggle-site'),
     scopeBtns: Array.from(document.querySelectorAll('button[data-scope]')),
+    faceBtns: Array.from(document.querySelectorAll('button[data-face]')),
     paletteBtns: Array.from(document.querySelectorAll('button[data-palette]')),
     copeRow: document.getElementById('cope-row'),
     toggleCope: document.getElementById('toggle-cope'),
@@ -107,6 +108,8 @@
     // 4. Scope selector (Whole Page vs Code & Addresses)
     setPressedGroup(els.scopeBtns, 'data-scope', settings.scope);
 
+    setPressedGroup(els.faceBtns, 'data-face', settings.face);
+
     // 5. Palette selector (Auto, Dark, Light, Bloomberg, Solana)
     setPressedGroup(els.paletteBtns, 'data-palette', settings.palette);
 
@@ -121,6 +124,7 @@
     // 7. Live mini preview strip
     if (els.previewBox) {
       els.previewBox.dataset.palette = settings.palette;
+      els.previewBox.dataset.face = settings.face;
       els.previewBox.dataset.cope = settings.copeMode ? '1' : '0';
       els.previewBox.dataset.enabled = settings.enabled ? '1' : '0';
     }
@@ -174,6 +178,10 @@
         updateSettings({ scope });
       }
     });
+  });
+
+  els.faceBtns.forEach((btn) => {
+    btn.addEventListener('click', () => updateSettings({ face: btn.dataset.face }));
   });
 
   els.paletteBtns.forEach((btn) => {

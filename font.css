@@ -1,183 +1,102 @@
-/* ==========================================================================
-   Degen Mono Everywhere — Core Stylesheet
-   Zero DOM text mutation · PUA-safe unicode-range · 4 CPAL Palettes + Auto
-   ========================================================================== */
+/* Degen Mono Everywhere: the whole job. No text on the page is read or changed.
+   content.js carries a copy of the two rules at the bottom into shadow roots: keep them in step. */
 
+/* unicode-range leaves out U+E000-F8FF, where icon fonts keep their glyphs. */
 @font-face {
   font-family: "Degen Mono";
   src: url("chrome-extension://__MSG_@@extension_id__/fonts/DegenMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
   font-display: swap;
-  /* Leave Private Use Area (U+E000-F8FF) and Emoji blocks untouched so icon fonts stay intact */
   unicode-range: U+0-DFFF, U+F900-1F2FF;
 }
 
-/* CPAL Palette definitions matching degen-mono/build.py (base-palette 0..3) */
-@font-palette-values --degen-dark {
-  font-family: "Degen Mono";
-  base-palette: 0;
+@font-face {
+  font-family: "Degen Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/DegenSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
 }
 
-@font-palette-values --degen-light {
-  font-family: "Degen Mono";
-  base-palette: 1;
+@font-face {
+  font-family: "Degen Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/DegenSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
 }
 
-@font-palette-values --degen-bloomberg {
-  font-family: "Degen Mono";
-  base-palette: 2;
+/* The fonts carry four palettes: 0 dark terminal, 1 light paper, 2 bloomberg, 3 solana neon */
+@font-palette-values --degen-dark { font-family: "Degen Mono"; base-palette: 0; }
+@font-palette-values --degen-dark { font-family: "Degen Sans"; base-palette: 0; }
+@font-palette-values --degen-light { font-family: "Degen Mono"; base-palette: 1; }
+@font-palette-values --degen-light { font-family: "Degen Sans"; base-palette: 1; }
+@font-palette-values --degen-bloomberg { font-family: "Degen Mono"; base-palette: 2; }
+@font-palette-values --degen-bloomberg { font-family: "Degen Sans"; base-palette: 2; }
+@font-palette-values --degen-solana { font-family: "Degen Mono"; base-palette: 3; }
+@font-palette-values --degen-solana { font-family: "Degen Sans"; base-palette: 3; }
+
+/* Settings, set on <html> by content.js. Custom properties inherit into shadow roots. */
+html {
+  --degen-face: "Degen Sans", system-ui, sans-serif;
+  --degen-features: "calt" 1, "ss01" 0;
+  --degen-palette: --degen-light;
 }
 
-@font-palette-values --degen-solana {
-  font-family: "Degen Mono";
-  base-palette: 3;
-}
+html[data-degen-face="mono"] { --degen-face: "Degen Mono", monospace; }
+html[data-degen-cope] { --degen-features: "calt" 1, "ss01" 1; }
 
-/* --------------------------------------------------------------------------
-   Palette Selection (driven by html[data-degen-palette] + auto theme)
-   -------------------------------------------------------------------------- */
-html:not([data-degen-off]) {
-  --degen-fp: --degen-dark;
-  font-palette: --degen-dark !important;
+/* "Auto" follows the page's own background once content.js has seen it, and the system until then */
+@media (prefers-color-scheme: dark) {
+  html:not([data-degen-tone]) { --degen-palette: --degen-dark; }
 }
+html[data-degen-tone="dark"] { --degen-palette: --degen-dark; }
+html[data-degen-palette="dark"] { --degen-palette: --degen-dark; }
+html[data-degen-palette="light"] { --degen-palette: --degen-light; }
+html[data-degen-palette="bloomberg"] { --degen-palette: --degen-bloomberg; }
+html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
 
-@media (prefers-color-scheme: light) {
-  html:not([data-degen-off]):not([data-degen-palette]),
-  html:not([data-degen-off])[data-degen-palette="auto"]:not([data-degen-auto-theme="dark"]) {
-    --degen-fp: --degen-light;
-    font-palette: --degen-light !important;
+/* 1. Text: the whole page, or with the "code" scope only addresses, hashes and the fields you type in.
+   :not(#_) three times outranks any page style. The list after it is icons and formulas. */
+html:not([data-degen-off], [data-degen-scope="code"]) *,
+html[data-degen-scope="code"]:not([data-degen-off]) :is(
+  textarea,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
+  [contenteditable], [contenteditable] *,
+  .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]
+) {
+  &:not(#_):not(#_):not(#_):not(
+    [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
+    .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
+    .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
+    .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
+    .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+  ) {
+    font-family: var(--degen-face) !important;
+    font-variant-ligatures: contextual !important; /* letter-spacing would switch the colors off without this */
+    font-feature-settings: var(--degen-features) !important;
+    font-palette: var(--degen-palette) !important;
   }
 }
 
-html:not([data-degen-off])[data-degen-palette="auto"][data-degen-auto-theme="light"] {
-  --degen-fp: --degen-light;
-  font-palette: --degen-light !important;
-}
-
-html:not([data-degen-off])[data-degen-palette="auto"][data-degen-auto-theme="dark"] {
-  --degen-fp: --degen-dark;
-  font-palette: --degen-dark !important;
-}
-
-html:not([data-degen-off])[data-degen-palette="dark"] {
-  --degen-fp: --degen-dark;
-  font-palette: --degen-dark !important;
-}
-
-html:not([data-degen-off])[data-degen-palette="light"] {
-  --degen-fp: --degen-light;
-  font-palette: --degen-light !important;
-}
-
-html:not([data-degen-off])[data-degen-palette="bloomberg"] {
-  --degen-fp: --degen-bloomberg;
-  font-palette: --degen-bloomberg !important;
-}
-
-html:not([data-degen-off])[data-degen-palette="solana"] {
-  --degen-fp: --degen-solana;
-  font-palette: --degen-solana !important;
-}
-
-/* --------------------------------------------------------------------------
-   Scope 1: Whole Page (default / data-degen-scope="all")
-   High specificity (:not(#_):not(#_):not(#_)) while protecting icon fonts,
-   SVG graphics, math blocks, and elements flagged by markIcons().
-   -------------------------------------------------------------------------- */
-html:not([data-degen-off]):not([data-degen-scope="code"]),
-html:not([data-degen-off]):not([data-degen-scope="code"])
-  :not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-light):not(.fa-thin):not(.fa-duotone):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon):not(.katex):not(.katex *):not(.MathJax):not(.MathJax *) {
-  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-palette: var(--degen-fp, --degen-dark) !important;
-  font-variant-ligatures: contextual !important;
-  font-feature-settings: "calt" 1, "ss01" 0 !important;
-}
-
-html:not([data-degen-off]):not([data-degen-scope="code"])[data-degen-cope="1"],
-html:not([data-degen-off]):not([data-degen-scope="code"])[data-degen-cope="1"]
-  :not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-light):not(.fa-thin):not(.fa-duotone):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon):not(.katex):not(.katex *):not(.MathJax):not(.MathJax *) {
-  font-feature-settings: "calt" 1, "ss01" 1 !important;
-}
-
-/* --------------------------------------------------------------------------
-   Scope 2: Code, Addresses & Inputs Only (data-degen-scope="code")
-   -------------------------------------------------------------------------- */
-html:not([data-degen-off])[data-degen-scope="code"]
-  :is(
-    code,
-    code *,
-    pre,
-    pre *,
-    kbd,
-    samp,
-    tt,
-    var,
-    textarea,
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
-    [contenteditable="true"],
-    [contenteditable=""],
-    .monaco-editor,
-    .monaco-editor *,
-    .CodeMirror,
-    .CodeMirror *,
-    .cm-editor,
-    .cm-editor *,
-    .xterm,
-    .xterm *,
-    .hash-tag,
-    .hash-tag *,
-    [data-highlight-target],
-    .font-mono,
-    .font-monospace,
-    .text-monospace,
-    [class*="mono" i],
-    [class*="hash" i],
-    [class*="addr" i],
-    [class*="address" i],
-    [class*="txhash" i],
-    [class*="wallet" i]
-  ):not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon) {
-  font-family: "Degen Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-palette: var(--degen-fp, --degen-dark) !important;
-  font-variant-ligatures: contextual !important;
-  font-feature-settings: "calt" 1, "ss01" 0 !important;
-}
-
-html:not([data-degen-off])[data-degen-scope="code"][data-degen-cope="1"]
-  :is(
-    code,
-    code *,
-    pre,
-    pre *,
-    kbd,
-    samp,
-    tt,
-    var,
-    textarea,
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
-    [contenteditable="true"],
-    [contenteditable=""],
-    .monaco-editor,
-    .monaco-editor *,
-    .CodeMirror,
-    .CodeMirror *,
-    .cm-editor,
-    .cm-editor *,
-    .xterm,
-    .xterm *,
-    .hash-tag,
-    .hash-tag *,
-    [data-highlight-target],
-    .font-mono,
-    .font-monospace,
-    .text-monospace,
-    [class*="mono" i],
-    [class*="hash" i],
-    [class*="addr" i],
-    [class*="address" i],
-    [class*="txhash" i],
-    [class*="wallet" i]
-  ):not(#_):not(#_):not(#_):not(svg):not(svg *):not([data-degen-icon]):not([data-degen-icon] *):not(.material-icons):not(.material-symbols-outlined):not(.material-symbols-rounded):not(.material-symbols-sharp):not(.fa):not(.fas):not(.far):not(.fal):not(.fab):not(.fad):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.glyphicon):not(.octicon):not(.codicon):not(.bi):not(.ti):not(.ri):not(.icomoon) {
-  font-feature-settings: "calt" 1, "ss01" 1 !important;
+/* 2. Code keeps its columns, so it is always set in Mono. The fourth :not(#_) lets it win over rule 1. */
+html:not([data-degen-off]) :is(
+  code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *,
+  .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *,
+  .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *,
+  [data-degen-mono], [data-degen-mono] *
+) {
+  &:not(#_):not(#_):not(#_):not(#_):not(
+    [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,
+    .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *,
+    .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone,
+    .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp,
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
+    .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
+  ) {
+    font-family: "Degen Mono", monospace !important;
+    font-variant-ligatures: contextual !important;
+    font-feature-settings: var(--degen-features) !important;
+    font-palette: var(--degen-palette) !important;
+  }
 }
