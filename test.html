@@ -138,7 +138,7 @@
     <header>
       <div>
         <h1>Degen Mono Everywhere — Smoke Test</h1>
-        <div class="hint">Press <strong>Alt+Shift+D</strong> or open the popup to toggle Scope, Palettes, and Cope Mode (ss01).</div>
+        <div class="hint">Press <strong>Alt+Shift+D</strong> or open the popup and try every switch. Text is in Degen Sans or Mono, code always in Mono.</div>
       </div>
       <div class="status-bar" id="ext-status">
         <span class="pill">State: <strong id="st-active">checking…</strong></span>
@@ -247,7 +247,7 @@
       document.getElementById('st-palette').textContent =
         h.getAttribute('data-degen-palette') || '—';
       document.getElementById('st-cope').textContent =
-        h.getAttribute('data-degen-cope') === '1' ? 'ON (ss01)' : 'OFF';
+        h.hasAttribute('data-degen-cope') ? 'ON (ss01)' : 'OFF';
     }
 
     syncStatus();

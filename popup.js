@@ -21,6 +21,7 @@
     siteBadge: document.getElementById('site-badge'),
     toggleSite: document.getElementById('toggle-site'),
     scopeBtns: Array.from(document.querySelectorAll('button[data-scope]')),
+    faceBtns: Array.from(document.querySelectorAll('button[data-face]')),
     paletteBtns: Array.from(document.querySelectorAll('button[data-palette]')),
     copeRow: document.getElementById('cope-row'),
     toggleCope: document.getElementById('toggle-cope'),
@@ -29,9 +30,12 @@
     openShortcuts: document.getElementById('open-shortcuts'),
   };
 
+  const STORES = /^(chromewebstore\.google|microsoftedge\.microsoft)\.com$/; // browsers keep extensions out of these
+
   let settings = sanitizeSettings(DEFAULT_SETTINGS);
   let activeHost = '';
   let hostSupported = false;
+  let answer = null; // what the tab's own content script says, or null if there is none
 
   function setPressedGroup(buttons, attr, activeValue) {
     for (let i = 0; i < buttons.length; i++) {
@@ -50,6 +54,12 @@
     if (els.statusPill) {
       if (!settings.enabled) {
         els.statusPill.textContent = 'PAUSED';
+        els.statusPill.dataset.state = 'off';
+      } else if (!answer && hostSupported && isActiveOnHost(settings, activeHost)) {
+        els.statusPill.textContent = 'RELOAD TAB'; // it was open before the install
+        els.statusPill.dataset.state = 'off';
+      } else if (!answer?.hasText || !isActiveOnHost(settings, answer.host)) {
+        els.statusPill.textContent = 'OFF HERE';
         els.statusPill.dataset.state = 'off';
       } else if (settings.copeMode) {
         els.statusPill.textContent = 'COPE MODE';
@@ -107,6 +117,8 @@
     // 4. Scope selector (Whole Page vs Code & Addresses)
     setPressedGroup(els.scopeBtns, 'data-scope', settings.scope);
 
+    setPressedGroup(els.faceBtns, 'data-face', settings.face);
+
     // 5. Palette selector (Auto, Dark, Light, Bloomberg, Solana)
     setPressedGroup(els.paletteBtns, 'data-palette', settings.palette);
 
@@ -121,6 +133,7 @@
     // 7. Live mini preview strip
     if (els.previewBox) {
       els.previewBox.dataset.palette = settings.palette;
+      els.previewBox.dataset.face = settings.face;
       els.previewBox.dataset.cope = settings.copeMode ? '1' : '0';
       els.previewBox.dataset.enabled = settings.enabled ? '1' : '0';
     }
@@ -176,6 +189,10 @@
     });
   });
 
+  els.faceBtns.forEach((btn) => {
+    btn.addEventListener('click', () => updateSettings({ face: btn.dataset.face }));
+  });
+
   els.paletteBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const palette = btn.getAttribute('data-palette');
@@ -217,7 +234,7 @@
           const url = new URL(tabs[0].url);
           if (url.protocol === 'http:' || url.protocol === 'https:') {
             activeHost = normalizeHost(url.hostname);
-            hostSupported = Boolean(activeHost);
+            hostSupported = Boolean(activeHost) && !STORES.test(activeHost);
           } else if (url.protocol === 'file:') {
             activeHost = 'local file';
             hostSupported = false;
@@ -229,7 +246,10 @@
           hostSupported = false;
           activeHost = 'browser page';
         }
-        resolve();
+        chrome.tabs
+          .sendMessage(tabs[0].id, { type: 'degen:ask' }, { frameId: 0 })
+          .then((reply) => (answer = reply ?? null), () => {})
+          .then(resolve);
       });
     });
   }

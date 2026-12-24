@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Degen Mono Everywhere",
-  "version": "1.0.0",
-  "description": "Toggle Degen Mono across X, Discord, Telegram, Etherscan, DexScreener, or any webpage — live-highlighting $TICKERS, PnL, 0x anti-poisoning addresses, danger squiggles, and optional Cope Mode (ss01) with zero DOM mutation.",
+  "version": "1.1.0",
+  "description": "Colors $TICKERS, PnL, 0x addresses and bad decisions on X, Discord, Etherscan or any page. All done by a font, no page text changed.",
   "minimum_chrome_version": "119",
   "permissions": [
     "storage",
@@ -10,6 +10,7 @@
   ],
   "icons": {
     "16": "icons/16.png",
+    "32": "icons/32.png",
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
@@ -18,8 +19,8 @@
     "default_title": "Degen Mono Everywhere (Alt+Shift+D)",
     "default_icon": {
       "16": "icons/16.png",
-      "48": "icons/48.png",
-      "128": "icons/128.png"
+      "32": "icons/32.png",
+      "48": "icons/48.png"
     }
   },
   "background": {
@@ -54,7 +55,8 @@
       ],
       "run_at": "document_start",
       "all_frames": true,
-      "world": "MAIN"
+      "world": "MAIN",
+      "match_origin_as_fallback": true
     },
     {
       "matches": [
@@ -68,7 +70,8 @@
         "content.js"
       ],
       "run_at": "document_start",
-      "all_frames": true
+      "all_frames": true,
+      "match_origin_as_fallback": true
     }
   ]
 }

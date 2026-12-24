@@ -16,7 +16,7 @@
       <path fill="none" stroke="#FF3B30" stroke-width="8" stroke-linecap="round" d="M20 108q7.33-12 14.67 0t14.67 0 14.67 0 14.67 0 14.67 0 14.66 0" />
     </svg>
     <h1 class="title">DEGEN MONO</h1>
-    <span id="status-pill" data-state="active" role="status">ACTIVE</span>
+    <span id="status-pill" data-state="off" role="status">…</span>
     <input type="checkbox" class="switch" id="toggle-master" aria-label="Degen Mono on or off" checked />
   </header>
 
@@ -52,6 +52,14 @@
       <div class="seg">
         <button type="button" data-scope="all">Whole Page</button>
         <button type="button" data-scope="code">Code &amp; Addresses</button>
+      </div>
+    </div>
+
+    <div class="row" role="group" aria-labelledby="label-face">
+      <span class="label" id="label-face">Font</span>
+      <div class="seg">
+        <button type="button" data-face="sans" title="Reads like the page itself. Code stays Mono">Degen Sans</button>
+        <button type="button" data-face="mono" title="The full terminal look">Degen Mono</button>
       </div>
     </div>
 

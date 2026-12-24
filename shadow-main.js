@@ -1,44 +1,35 @@
-/* MAIN-world hook (document_start): notify content.js whenever a ShadowRoot is attached */
+// Degen Mono Everywhere: runs in the page's own world, before its scripts.
+// The content script can't see a shadow root being attached, or its list of styles being replaced, which
+// drops the one we added. Lit, for one, sets that list right after attaching. So say when either happens.
 (() => {
-  'use strict';
+  const GUARD = Symbol.for("__degen_mono_shadow_hook__");
+  if (window[GUARD]) return;
+  window[GUARD] = true;
 
-  const FLAG = '__degenMonoShadowPatched';
-  if (globalThis[FLAG]) return;
-  globalThis[FLAG] = true;
-
-  const proto = Element && Element.prototype;
-  const origAttachShadow = proto && proto.attachShadow;
-  if (typeof origAttachShadow !== 'function') return;
-
-  const EVENT_NAME = '__degen_mono_shadow__';
-
-  function notifyHost(host) {
+  // Kept from before the page can replace them. A component may even have a dispatchEvent() of its own.
+  const { CustomEvent } = window;
+  const { dispatchEvent } = EventTarget.prototype;
+  const tell = (host) => {
     try {
-      if (host && host.isConnected) {
-        host.dispatchEvent(new CustomEvent(EVENT_NAME, { bubbles: true, composed: true }));
-      }
-    } catch (_) {
-      // Ignore cross-origin / restricted host exceptions
+      dispatchEvent.call(host, new CustomEvent("degen-shadow", { bubbles: true, composed: true }));
+    } catch {
+      // What the page asked for has already worked, so it must never fail because of this
     }
-  }
+  };
 
-  function patchedAttachShadow(init) {
-    const shadowRoot = origAttachShadow.call(this, init);
-    if (this.isConnected) {
-      notifyHost(this);
-    } else {
-      queueMicrotask(() => notifyHost(this));
-    }
-    return shadowRoot;
-  }
+  const { attachShadow } = Element.prototype;
+  Element.prototype.attachShadow = function (init) {
+    const root = attachShadow.call(this, init);
+    tell(this);
+    return root;
+  };
 
-  try {
-    Object.defineProperty(proto, 'attachShadow', {
-      value: patchedAttachShadow,
-      configurable: true,
-      writable: true,
-    });
-  } catch (_) {
-    // Some locked-down environments freeze Element.prototype
-  }
+  const styles = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "adoptedStyleSheets");
+  Object.defineProperty(ShadowRoot.prototype, "adoptedStyleSheets", {
+    ...styles,
+    set(list) {
+      styles.set.call(this, list);
+      tell(this.host);
+    },
+  });
 })();
