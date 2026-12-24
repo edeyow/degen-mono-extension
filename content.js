@@ -19,9 +19,8 @@
   const PALETTES = ["dark", "light", "bloomberg", "solana"]
     .flatMap((name, i) => ["Mono", "Sans"].map((cut) => `@font-palette-values --degen-${name} { font-family: "Degen ${cut}"; base-palette: ${i}; }`))
     .join("\n");
-  const rule = (layer, target, face, more = "") => `@layer degen-${layer} { :is(${target}):not(${SKIP}) {
-    --degen-own: ${face} !important;
-    font-family: ${face} !important;${more}
+  const rule = (layer, target, face) => `@layer degen-${layer} { :is(${target}):not(${SKIP}) {
+    font-family: ${face} !important;
     font-variant-ligatures: contextual !important;
     font-feature-settings: var(--degen-features) !important;
     font-palette: var(--degen-palette) !important;
@@ -36,7 +35,6 @@
     if (text !== sheetText) sheet.replaceSync((sheetText = text));
   }
 
-  const roots = new WeakSet();
   const CAN_HOST = /-|^(article|aside|blockquote|body|div|footer|h[1-6]|header|main|nav|p|section|span)$/;
   function shadowOf(el) {
     if (!CAN_HOST.test(el.localName)) return null;
@@ -48,26 +46,33 @@
   }
 
   /** Style every shadow root in this subtree right away, before it gets painted. */
-  function styleShadows(node, again = false) {
+  function styleShadows(node) {
+    if (!active) return;
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
     for (let el = node.nodeType === Node.ELEMENT_NODE ? node : walker.nextNode(); el; el = walker.nextNode()) {
       const root = el instanceof HTMLElement ? shadowOf(el) : null;
-      if (!root || (roots.has(root) && !again)) continue;
-      if (!roots.has(root)) {
-        roots.add(root);
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-        watch(root);
-      }
-      styleShadows(root, again);
+      if (!root) continue;
+      if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
+      watch(root);
+      styleShadows(root);
       inspectSoon(...root.children);
     }
   }
 
-  // shadow-main.js reports roots attached to elements that were already on the page.
-  // For an element inside a closed root the path ends at the outer host, so look through that one again.
+  // shadow-main.js reports new roots, and roots whose list of styles was replaced. For one inside a closed
+  // root the path ends at the outer host, so styleShadows() goes through all of it: once, not once per root.
+  let hosts = new Set();
   window.addEventListener("degen-shadow", (event) => {
     const host = event.composedPath()[0];
-    if (active && host instanceof HTMLElement) styleShadows(host, roots.has(shadowOf(host)));
+    if (!(host instanceof HTMLElement)) return;
+    if (!hosts.size) {
+      queueMicrotask(() => {
+        const batch = hosts;
+        hosts = new Set();
+        batch.forEach(styleShadows);
+      });
+    }
+    hosts.add(host);
   }, true);
 
   /* ---------------------------------------------------------------- Icons and code */
@@ -80,15 +85,6 @@
   const MONO_FONT = /\bmonospace\b|\bmono\b|consolas|menlo|monaco|courier|fira ?code|cascadia|inconsolata|iosevka/i;
   // Editors re-render when an attribute changes inside them, and font.css knows them all by name
   const EDITORS = `[contenteditable]:not([contenteditable="false"]), .monaco-editor, .cm-editor, .CodeMirror, .ace_editor, .xterm`;
-
-  /** Wrappers draw nothing themselves, and asking for a font is the slow part, so they are left out. */
-  function drawsText(el) {
-    if (!el.firstElementChild) return true;
-    for (let node = el.firstChild; node; node = node.nextSibling) {
-      if (node.nodeType === Node.TEXT_NODE && node.data.trim()) return true;
-    }
-    return false;
-  }
 
   function isIcon(el, family) {
     if (el.childElementCount) return false;
@@ -103,7 +99,7 @@
 
   /** Once per frame: see which font the page itself gives its new elements. */
   function inspect() {
-    const batch = [...waiting].filter((el) => el.isConnected && !seen.has(el) && !waiting.has(el.parentElement) && !el.closest(EDITORS));
+    const batch = [...waiting].filter((el) => active && el.isConnected && !seen.has(el) && !waiting.has(el.parentElement) && !el.closest(EDITORS));
     waiting = new Set();
     toneSoon();
     if (!batch.length) return;
@@ -111,37 +107,26 @@
     // font.css skips anything under a probe, so for a moment the page's own fonts show through.
     // It is all undone before the browser can paint.
     for (const el of batch) el.setAttribute("data-degen-probe", "");
-    const icons = [];
-    const mono = [];
-    const pinned = [];
+    const marks = [];
     for (const top of batch) {
       const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT, (el) => (seen.has(el) || el.matches(EDITORS) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
       for (let el = top; el; el = walker.nextNode()) {
         if (seen.has(el)) continue;
         seen.add(el);
-        if (!(el instanceof HTMLElement) || !drawsText(el)) continue;
-        const family = getComputedStyle(el).fontFamily;
-        if (isIcon(el, family)) {
-          icons.push(el);
-          continue;
-        }
-        if (MONO_FONT.test(family)) mono.push(el);
-        if (el.hasAttribute("style") && el.style.getPropertyPriority("font-family")) pinned.push(el);
+        if (!(el instanceof HTMLElement)) continue;
+        const { fontFamily: family } = getComputedStyle(el);
+        const icon = isIcon(el, family);
+        const mono = !icon && MONO_FONT.test(family);
+        if (icon !== el.hasAttribute("data-degen-icon") || mono !== el.hasAttribute("data-degen-mono")) marks.push({ el, icon, mono });
       }
     }
     for (const el of batch) el.removeAttribute("data-degen-probe");
     // While the page is still arriving, the parser can add a shadow root after it reported the element
     if (document.readyState === "loading") batch.forEach(styleShadows);
-    for (const el of mono) el.setAttribute("data-degen-mono", "");
-    for (const el of pinned) {
-      // No stylesheet can beat !important in a style attribute, so our font goes in front of it, in there.
-      // --degen-own comes from our rules: where they don't apply, the element keeps its own font.
-      const own = el.style.fontFamily;
-      if (own && !own.startsWith("var(--degen-own")) el.style.setProperty("font-family", `var(--degen-own, ${own})`, "important");
-    }
-    for (const el of icons) {
-      el.setAttribute("data-degen-icon", "");
-      iconWatch.observe(el, { attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true, subtree: true });
+    for (const { el, icon, mono } of marks) {
+      el.toggleAttribute("data-degen-icon", icon);
+      el.toggleAttribute("data-degen-mono", mono);
+      if (icon) iconWatch.observe(el, { attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true, subtree: true });
     }
   }
 
@@ -246,7 +231,7 @@
     if (active && !wasActive) {
       // Nobody looked at the page while this was off
       seen = new WeakSet();
-      styleShadows(html, true);
+      styleShadows(html);
       inspectSoon(html);
     }
     report();

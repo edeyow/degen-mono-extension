@@ -59,9 +59,6 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
    Chrome puts an extension's stylesheet in front of the page's own, so the first layer is this one. */
 @layer degen-code, degen-text;
 
-/* Lets an element whose own style attribute says !important follow the rules below, see inspect() in content.js */
-@property --degen-own { syntax: "*"; inherits: false; }
-
 /* 1. Text: the whole page, or with the "code" scope only addresses, hashes and the fields you type in. The :not() list is icons and formulas. */
 @layer degen-text {
   html:not([data-degen-off], [data-degen-scope="code"]) *,
@@ -79,7 +76,6 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
       .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
       .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
     ) {
-      --degen-own: var(--degen-face) !important;
       font-family: var(--degen-face) !important;
       font-variant-ligatures: contextual !important; /* letter-spacing would switch the colors off without this */
       font-feature-settings: var(--degen-features) !important;
@@ -104,7 +100,6 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
       .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols,
       .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
     ) {
-      --degen-own: "Degen Mono", monospace !important;
       font-family: "Degen Mono", monospace !important;
       font-variant-ligatures: contextual !important;
       font-feature-settings: var(--degen-features) !important;
