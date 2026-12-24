@@ -4,7 +4,7 @@ Run `scripts\package.bat`, then upload `degen-mono-extension.zip` in the [develo
 
 ## Store listing
 
-**Category:** Social Networking · **Language:** English
+**Category:** Social Media & Networking · **Language:** English
 
 **Description**
 
