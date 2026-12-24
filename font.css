@@ -90,7 +90,7 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
     code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *,
     .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *,
     .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *,
-    [data-degen-mono], [data-degen-mono] *
+    [data-degen-mono]
   ) {
     &:not(
       [data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *,

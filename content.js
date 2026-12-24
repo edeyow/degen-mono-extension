@@ -14,7 +14,7 @@
 
   // The two rules at the end of font.css, for places a page stylesheet can't reach. Keep them in step.
   const SMALL = `textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), [contenteditable], [contenteditable] *, .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]`;
-  const CODE = `code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *, .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *, .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *, [data-degen-mono], [data-degen-mono] *`;
+  const CODE = `code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *, .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *, .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *, [data-degen-mono]`;
   const SKIP = `[data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *, .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *, .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone, .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols, .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri`;
   const PALETTES = ["dark", "light", "bloomberg", "solana"]
     .flatMap((name, i) => ["Mono", "Sans"].map((cut) => `@font-palette-values --degen-${name} { font-family: "Degen ${cut}"; base-palette: ${i}; }`))
@@ -52,7 +52,7 @@
     for (let el = node.nodeType === Node.ELEMENT_NODE ? node : walker.nextNode(); el; el = walker.nextNode()) {
       const root = el instanceof HTMLElement ? shadowOf(el) : null;
       if (!root) continue;
-      if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
+      if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
       watch(root);
       styleShadows(root);
       inspectSoon(...root.children);
@@ -218,7 +218,6 @@
   }
 
   function apply() {
-    const wasActive = active;
     active = isActiveOnHost(settings, host());
     html.toggleAttribute("data-degen-off", !active);
     html.toggleAttribute("data-degen-cope", settings.copeMode);
@@ -228,8 +227,8 @@
     if (settings.palette !== "auto") html.removeAttribute("data-degen-tone");
     toneSoon(0);
     updateSheet();
-    if (active && !wasActive) {
-      // Nobody looked at the page while this was off
+    if (active) {
+      // Look at everything again: nobody did while this was off, and another scope covers other elements
       seen = new WeakSet();
       styleShadows(html);
       inspectSoon(html);
