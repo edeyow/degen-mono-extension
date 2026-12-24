@@ -13,7 +13,7 @@ A font does the coloring, not a script: the extension switches pages to [Degen S
 3. Click **Load unpacked** and pick the unzipped folder.
 4. Reload the tabs that were already open.
 
-Works in Chrome, Brave, Edge and Arc, version 119 or later.
+Works in Chrome, Edge and Brave, version 119 or later. Other Chromium browsers such as Arc should work too.
 
 ## What lights up
 

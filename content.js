@@ -13,7 +13,7 @@
   /* ---------------------------------------------------------------- Shadow roots */
 
   // The two rules at the end of font.css, for places a page stylesheet can't reach. Keep them in step.
-  const SMALL = `textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), [contenteditable], [contenteditable] *, .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]`;
+  const SMALL = `textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *, .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]`;
   const CODE = `code, code *, pre, pre *, kbd, samp, tt, .font-mono, .font-mono *, .monaco-editor, .monaco-editor *, .cm-editor, .cm-editor *, .CodeMirror, .CodeMirror *, .ace_editor, .ace_editor *, .xterm, .xterm *, .blob-code, .blob-code *, .react-code-text, .react-code-text *, [data-degen-mono]`;
   const SKIP = `[data-degen-icon], [data-degen-probe], [data-degen-probe] *, svg, svg *, math, math *, .katex, .katex *, .MathJax, .MathJax *, mjx-container, mjx-container *, .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .fa-light, .fa-thin, .fa-duotone, .material-icons, .material-icons-outlined, .material-icons-round, .material-icons-sharp, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .google-symbols, .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri`;
   const PALETTES = ["dark", "light", "bloomberg", "solana"]
@@ -21,7 +21,6 @@
     .join("\n");
   const rule = (layer, target, face) => `@layer degen-${layer} { :is(${target}):not(${SKIP}) {
     font-family: ${face} !important;
-    font-variant-ligatures: contextual !important;
     font-feature-settings: var(--degen-features) !important;
     font-palette: var(--degen-palette) !important;
   } }`;
@@ -236,9 +235,12 @@
     report();
   }
 
+  // A PDF, a picture or a video fills its tab with something no font can change
+  const hasText = !/^(application\/pdf$|image\/|video\/|audio\/)/.test(document.contentType);
+
   /** The badge shows what this tab really looks like: Crypto Sites mode leaves most tabs alone. */
   function report() {
-    if (window === window.top) chrome.runtime.sendMessage({ type: "degen:state", active, cope: settings.copeMode })?.catch(() => {});
+    if (window === window.top) chrome.runtime.sendMessage({ type: "degen:state", active: active && hasText, cope: settings.copeMode })?.catch(() => {});
   }
 
   chrome.storage.local.get(DEFAULT_SETTINGS).then((stored) => {

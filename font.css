@@ -65,7 +65,7 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
   html[data-degen-scope="code"]:not([data-degen-off]) :is(
     textarea,
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
-    [contenteditable], [contenteditable] *,
+    [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *,
     .hash-tag, .hash-tag *, [data-highlight-target], [class*="hash" i], [class*="addr" i], [class*="wallet" i]
   ) {
     &:not(
@@ -77,8 +77,7 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
       .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
     ) {
       font-family: var(--degen-face) !important;
-      font-variant-ligatures: contextual !important; /* letter-spacing would switch the colors off without this */
-      font-feature-settings: var(--degen-features) !important;
+      font-feature-settings: var(--degen-features) !important; /* "calt" 1, or letter-spacing switches the colors off */
       font-palette: var(--degen-palette) !important;
     }
   }
@@ -101,7 +100,6 @@ html[data-degen-palette="solana"] { --degen-palette: --degen-solana; }
       .codicon, .octicon, .glyphicon, .icomoon, .bi, .ti, .ri
     ) {
       font-family: "Degen Mono", monospace !important;
-      font-variant-ligatures: contextual !important;
       font-feature-settings: var(--degen-features) !important;
       font-palette: var(--degen-palette) !important;
     }

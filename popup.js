@@ -52,6 +52,9 @@
       if (!settings.enabled) {
         els.statusPill.textContent = 'PAUSED';
         els.statusPill.dataset.state = 'off';
+      } else if (hostSupported && !isActiveOnHost(settings, activeHost)) {
+        els.statusPill.textContent = 'OFF HERE';
+        els.statusPill.dataset.state = 'off';
       } else if (settings.copeMode) {
         els.statusPill.textContent = 'COPE MODE';
         els.statusPill.dataset.state = 'cope';

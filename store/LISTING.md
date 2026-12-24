@@ -44,7 +44,7 @@ No network requests, no accounts, no tracking, and it never touches your wallet.
 
 **Why it needs `activeTab`:** So the popup can show the name of the current site next to its switch.
 
-**Why it needs access to all sites:** Tickers and addresses turn up on every kind of site, and the user decides in the popup which ones to color. The content script adds a stylesheet and marks icon fonts. It never collects or sends page content.
+**Why it needs access to all sites:** Tickers and addresses turn up on every kind of site, and the user decides in the popup which ones to color. The content script adds a stylesheet, marks icons and code, and notices new web components. It never collects or sends page content.
 
 **Remote code:** No. All scripts and fonts are in the package.
 
